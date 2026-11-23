@@ -6,6 +6,12 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
+import com.google.firebase.Firebase
+import com.google.firebase.appcheck.appCheck
+import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
+import com.google.firebase.initialize
+import com.waylo.ai.AiRouter
 import com.waylo.service.WayloGuidanceService
 
 /**
@@ -24,6 +30,33 @@ class WayloApplication : Application() {
         super.onCreate()
         createGuidanceNotificationChannel()
         registerLifecycleTracking()
+        initFirebase()
+    }
+
+    /**
+     * Firebase + App Check (debug provider). Skipped when the build had no
+     * google-services.json — AiRouter then reports NOT_CONFIGURED.
+     */
+    private fun initFirebase() {
+        AiRouter.init(this)
+        if (!BuildConfig.FIREBASE_CONFIGURED) {
+            Log.w("WAYLO_APPCHECK", "No google-services.json in this build — Firebase/App Check not initialised.")
+            return
+        }
+        try {
+            Firebase.initialize(context = this)
+            Firebase.appCheck.installAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance())
+            Log.i(
+                "WAYLO_APPCHECK",
+                "Debug App Check provider installed. Copy the debug token from the logcat line tagged " +
+                    "'DebugAppCheckProvider' and add it in Firebase console > App Check > Manage debug tokens."
+            )
+            Firebase.appCheck.getAppCheckToken(false)
+                .addOnSuccessListener { Log.i("WAYLO_APPCHECK", "App Check token OK (expires ${it.expireTimeMillis})") }
+                .addOnFailureListener { Log.w("WAYLO_APPCHECK", "App Check token FAILED: ${it.message} — is the debug token registered?") }
+        } catch (e: Exception) {
+            Log.e("WAYLO_APPCHECK", "Firebase init failed: ${e.message}", e)
+        }
     }
 
     private fun registerLifecycleTracking() {

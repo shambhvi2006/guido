@@ -1,8 +1,17 @@
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+// Firebase is optional at build time: the google-services plugin is applied
+// ONLY when app/google-services.json exists. Without it the app still builds
+// and AiRouter reports NOT_CONFIGURED ("AI help isn't set up yet").
+val hasGoogleServicesJson = file("google-services.json").exists()
+if (hasGoogleServicesJson) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 // Release signing credentials live outside the repo (../waylo-keys/) and are
@@ -16,12 +25,12 @@ if (hasKeystoreProperties) {
 
 android {
     namespace = "com.waylo"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.waylo.hybrid"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
@@ -29,6 +38,10 @@ android {
 
         // Waylo Hybrid is free to use (hackathon rule): the ₹99 paywall is off.
         buildConfigField("boolean", "PAYWALL_ENABLED", "false")
+        // True when app/google-services.json was present at build time.
+        buildConfigField("boolean", "FIREBASE_CONFIGURED", hasGoogleServicesJson.toString())
+        // Cloud model used by Firebase AI Logic hybrid inference (on-device = Gemini Nano via AICore).
+        buildConfigField("String", "CLOUD_MODEL", "\"gemini-3.5-flash-lite\"")
     }
 
     signingConfigs {
@@ -62,9 +75,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 
     buildFeatures {
         viewBinding = true
@@ -83,7 +93,21 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
+    // Firebase AI Logic (hybrid: on-device Gemini Nano first, cloud fallback) + App Check.
+    // Versions checked against firebase.google.com docs on 2026-11-23.
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-ai")
+    // On-device SDK is not in the BoM yet (beta).
+    implementation("com.google.firebase:firebase-ai-ondevice:16.0.0-beta08")
+    implementation("com.google.firebase:firebase-appcheck-debug")
+
     // AndroidX core
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
