@@ -75,13 +75,28 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
      * mid-utterance. Use [speakQueued] instead when [text] should wait for
      * anything already speaking to finish (e.g. a short follow-up prompt).
      */
+    /** The last thing said, for the "Say it again" buttons. */
+    @Volatile var lastSpoken: String? = null
+        private set
+
+    /** Say the last thing again. False if nothing has been said yet. */
+    fun repeatLast(): Boolean {
+        val text = lastSpoken ?: return false
+        speak(text)
+        return true
+    }
+
     fun speak(text: String) {
+        if (text.isBlank()) return
+        lastSpoken = text
         Log.e("GUIDO_DOT", "Speaker.speak (flush): \"$text\"")
         if (isReady) speakNow(text) else pendingQueue.add(text)
     }
 
     /** Add [text] to the end of the speech queue (or pending queue if not ready). */
     fun speakQueued(text: String) {
+        if (text.isBlank()) return
+        lastSpoken = text
         Log.e("GUIDO_DOT", "Speaker.speakQueued: \"$text\"")
         if (isReady) {
             applyLanguage()

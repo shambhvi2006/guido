@@ -69,6 +69,7 @@ class MainActivity : AppCompatActivity() {
             PermissionsSheet().show(supportFragmentManager, "permissions")
         }
 
+        binding.btnReadToMe.setOnClickListener { ReadToMeActivity.open(this) }
         binding.btnStartGuidance.setOnClickListener {
             onStartGuidanceClicked()
         }

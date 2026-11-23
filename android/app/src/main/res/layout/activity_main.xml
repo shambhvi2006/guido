@@ -126,6 +126,25 @@
             android:textSize="18sp" />
     </LinearLayout>
 
+    <!-- "Read this to me": photo of a bill / letter / medicine box, explained aloud. -->
+    <Button
+        android:id="@+id/btnReadToMe"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/btn_coral_pill"
+        android:fontFamily="@font/outfit"
+        android:minHeight="72dp"
+        android:padding="14dp"
+        android:text="@string/read_button"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textSize="22sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/taskCard" />
+
     <!-- Recent header (shown once the user has at least one real recent task) -->
     <TextView
         android:id="@+id/recentHeader"
@@ -140,7 +159,7 @@
         android:textColor="@color/white_50"
         android:textSize="12sp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/taskCard" />
+        app:layout_constraintTop_toBottomOf="@id/btnReadToMe" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recentList"
@@ -161,7 +180,7 @@
         android:orientation="vertical"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/taskCard">
+        app:layout_constraintTop_toBottomOf="@id/btnReadToMe">
 
         <TextView
             android:layout_width="wrap_content"

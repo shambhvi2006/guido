@@ -65,6 +65,12 @@ Look at the screenshot and decide how the user can continue. ${languageRule(lang
 Answer ONLY with JSON: {"recoverable":true|false,"explanation":"...","newSteps":[{"stepNumber":1,"instruction":"...","findDescription":"..."}]}
 """.trim()
 
+    /** "Read this to me": explain a photo of a bill / letter / medicine box / SMS. */
+    fun readThisPrompt(language: AppLanguage): String =
+        "Explain this simply for an elderly person in ${language.englishName}: what is it, what is important " +
+            "(amounts, dates, deadlines), and what they need to do. Max 5 short sentences. " +
+            "If it asks for an OTP, PIN or bank details, warn them not to share these."
+
     fun explainPrompt(prompt: String, language: AppLanguage): String =
         "$prompt\n${languageRule(language).replace("spoken instruction", "sentence")} Use short, simple sentences."
 

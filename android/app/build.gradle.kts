@@ -109,6 +109,12 @@ dependencies {
     implementation("com.google.firebase:firebase-appcheck-debug")
 
     // AndroidX core
+    // CameraX for "Read this to me" (photo kept in memory only)
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
+    implementation("com.google.guava:guava:33.3.1-android") // ListenableFuture for ProcessCameraProvider
+
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("com.google.android.material:material:1.11.0")

@@ -18,17 +18,11 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <TextView
+        <com.waylo.ui.AiBadgeView
             android:id="@+id/help_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/badge_pill"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="8dp"
-            android:textColor="@color/white"
-            android:textSize="20sp"
-            android:visibility="gone" />
+            android:layout_marginBottom="12dp" />
 
         <TextView
             android:id="@+id/help_title"
@@ -96,6 +90,37 @@
                 android:text="@string/help_go"
                 android:textColor="@color/white"
                 android:textSize="22sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/help_tools"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/help_read"
+                android:layout_width="0dp"
+                android:layout_height="80dp"
+                android:layout_marginEnd="12dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/navy_elevated"
+                android:text="@string/read_button"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/help_safe"
+                android:layout_width="0dp"
+                android:layout_height="80dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/navy_elevated"
+                android:text="@string/safe_button"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="20sp" />
         </LinearLayout>
 
         <Button

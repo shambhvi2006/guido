@@ -85,17 +85,12 @@ class HelpPanelActivity : AppCompatActivity() {
             })
         }
 
-        fun badgeText(context: Context, source: AiSource): String? = when (source) {
-            AiSource.ON_DEVICE -> context.getString(R.string.help_badge_on_device)
-            AiSource.CLOUD -> context.getString(R.string.help_badge_cloud)
-            AiSource.CACHE -> context.getString(R.string.help_badge_remembered)
-            else -> null
-        }
+        fun badgeText(context: Context, source: AiSource): String? = AiBadgeView.labelFor(context, source)
     }
 
     private lateinit var input: EditText
     private lateinit var status: TextView
-    private lateinit var badge: TextView
+    private lateinit var badge: AiBadgeView
     private lateinit var buttons: View
     private var busy = false
     private var relayRequest: com.waylo.ai.ForegroundAi.Request? = null
@@ -121,6 +116,10 @@ class HelpPanelActivity : AppCompatActivity() {
         findViewById<View>(R.id.help_root).setOnClickListener { if (!busy) finish() }
         findViewById<Button>(R.id.help_close).setOnClickListener { finish() }
         findViewById<Button>(R.id.help_go).setOnClickListener { submit() }
+        findViewById<Button>(R.id.help_read).setOnClickListener {
+            ReadToMeActivity.open(this); finish()
+        }
+        findViewById<Button>(R.id.help_safe).setOnClickListener { checkSafety() }
         findViewById<Button>(R.id.help_mic).setOnClickListener {
             try {
                 speechLauncher.launch(MicHandler.buildRecognizerIntent(this, language))
@@ -165,7 +164,7 @@ class HelpPanelActivity : AppCompatActivity() {
             busy = false
             if (isFinishing) return@launch
             if (r.value != null) {
-                badgeText(this@HelpPanelActivity, r.source)?.let { badge.text = it; badge.visibility = View.VISIBLE }
+                badge.show(r.source)
                 showStatus("${getString(R.string.which_one_title)} → ${r.value}")
                 delay(BADGE_HOLD_MS)
                 finishPick(r.value, r.source)
@@ -195,7 +194,7 @@ class HelpPanelActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 com.waylo.ai.AiResult<String>(null, AiSource.FAILED, error = e.message)
             }
-            badgeText(this@HelpPanelActivity, r.source)?.let { badge.text = it; badge.visibility = View.VISIBLE }
+            badge.show(r.source)
             req.result.complete(r)
             busy = false
             delay(RELAY_BADGE_HOLD_MS)
@@ -208,6 +207,10 @@ class HelpPanelActivity : AppCompatActivity() {
         super.onDestroy()
         // Closed (e.g. Back) before the answer came back: let the waiting caller move on.
         relayRequest?.result?.complete(com.waylo.ai.AiResult(null, AiSource.FAILED, error = "help panel closed"))
+    }
+
+    private fun checkSafety() {
+        // Task 4 fills this in.
     }
 
     private fun finishPick(number: Int, source: AiSource) {
@@ -270,7 +273,7 @@ class HelpPanelActivity : AppCompatActivity() {
     }
 
     private suspend fun startGuidance(task: String, steps: List<Step>, appPackage: String?, source: AiSource) {
-        badgeText(this, source)?.let { badge.text = it; badge.visibility = View.VISIBLE }
+        badge.show(source)
         showStatus(getString(R.string.help_got_it))
         delay(BADGE_HOLD_MS)
         GuidanceEngine.lastPlanSource = source

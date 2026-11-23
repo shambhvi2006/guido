@@ -71,4 +71,12 @@ class AiPromptsTest {
         assertEquals("{\"a\":{\"b\":1}}", AiPrompts.extractJsonObject("x {\"a\":{\"b\":1}} y"))
         assertNull(AiPrompts.extractJsonObject("nothing"))
     }
+
+    @Test
+    fun `readThisPrompt names the language and the scam warning`() {
+        val p = AiPrompts.readThisPrompt(AppLanguage.HI)
+        assertTrue(p.contains("Hindi"))
+        assertTrue(p.contains("OTP"))
+        assertTrue(p.contains("Max 5 short sentences"))
+    }
 }

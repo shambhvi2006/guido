@@ -111,4 +111,24 @@
     <string name="m_describe_task">कृपया बोलें या लिखें कि आप क्या करना चाहते हैं।</string>
     <string name="m_allow_screen">आगे बढ़ने के लिए स्क्रीन देखने की अनुमति दें।</string>
     <string name="m_starting">शुरू कर रहे हैं: %1$s</string>
+
+    <!-- Read this to me + Is this safe? — MACHINE-WRITTEN, needs native review -->
+    <string name="read_title">इसे पढ़कर सुनाओ</string>
+    <string name="read_button">📄 इसे पढ़कर सुनाओ</string>
+    <string name="read_take_photo">📸 फ़ोटो लें</string>
+    <string name="read_hint">कैमरा बिल, चिट्ठी, दवा के डिब्बे या मैसेज की ओर करें। फिर फ़ोटो लें दबाएँ।</string>
+    <string name="read_reading">पढ़ रहा हूँ…</string>
+    <string name="read_another">📸 एक और फ़ोटो</string>
+    <string name="say_again">🔁 फिर से बोलो</string>
+    <string name="read_no_camera">इसे पढ़ने के लिए गाइडो को कैमरा चाहिए। कृपया कैमरे की अनुमति दें।</string>
+    <string name="read_failed">माफ़ कीजिए, मैं इसे पढ़ नहीं पाया। ज़्यादा रोशनी में फिर कोशिश करें।</string>
+    <string name="safe_button">🛡️ क्या यह सुरक्षित है?</string>
+    <string name="safe_checking">देख रहा हूँ कि यह सुरक्षित है या नहीं…</string>
+    <string name="safe_title_safe">✅ सुरक्षित लगता है</string>
+    <string name="safe_title_careful">⚠️ सावधान रहें</string>
+    <string name="safe_title_danger">⛔ खतरा — यह धोखा हो सकता है</string>
+    <string name="safe_local_reason">यह स्क्रीन %1$s की बात कर रही है। असली बैंक और कंपनियाँ यह कभी नहीं माँगतीं।</string>
+    <string name="safe_local_do">कुछ भी साझा न करें। इसे बंद करें और परिवार के किसी सदस्य को फ़ोन करें।</string>
+    <string name="safe_unknown">मैं यह स्क्रीन जाँच नहीं पाया। अगर कोई OTP, PIN या बैंक की जानकारी माँगे, तो न दें।</string>
+    <string name="close">बंद करें</string>
 </resources>

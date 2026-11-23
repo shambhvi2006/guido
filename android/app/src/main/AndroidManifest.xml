@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <!-- Core permissions for Waylo guidance -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -51,6 +54,10 @@
             android:exported="false" />
 
         <!-- Android 13+ "Allow restricted settings" guide for sideloaded installs. -->
+        <activity
+            android:name=".ui.ReadToMeActivity"
+            android:exported="false" />
+
         <activity
             android:name=".ui.RestrictedSettingsActivity"
             android:exported="false" />

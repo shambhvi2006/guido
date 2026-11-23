@@ -159,4 +159,24 @@
     <string name="m_describe_task">Please say or type what you want to do.</string>
     <string name="m_allow_screen">Allow screen access to continue.</string>
     <string name="m_starting">Starting: %1$s</string>
+
+    <!-- Read this to me + Is this safe? (session 2) -->
+    <string name="read_title">Read this to me</string>
+    <string name="read_button">📄 Read this to me</string>
+    <string name="read_take_photo">📸 Take photo</string>
+    <string name="read_hint">Point the camera at a bill, letter, medicine box or message. Then press Take photo.</string>
+    <string name="read_reading">Reading…</string>
+    <string name="read_another">📸 Another photo</string>
+    <string name="say_again">🔁 Say it again</string>
+    <string name="read_no_camera">Guido needs the camera to read this. Please allow the camera.</string>
+    <string name="read_failed">Sorry, I couldn\'t read that. Please try again with more light.</string>
+    <string name="safe_button">🛡️ Is this safe?</string>
+    <string name="safe_checking">Checking if this is safe…</string>
+    <string name="safe_title_safe">✅ Looks safe</string>
+    <string name="safe_title_careful">⚠️ Be careful</string>
+    <string name="safe_title_danger">⛔ Danger — this may be a scam</string>
+    <string name="safe_local_reason">This screen talks about %1$s. Real banks and companies never ask for this.</string>
+    <string name="safe_local_do">Do not share anything. Close this and call a family member.</string>
+    <string name="safe_unknown">I couldn\'t check this screen. If anyone asks for an OTP, PIN or bank details, do not share them.</string>
+    <string name="close">Close</string>
 </resources>
