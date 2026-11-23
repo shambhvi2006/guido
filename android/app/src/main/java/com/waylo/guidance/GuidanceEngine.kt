@@ -439,6 +439,7 @@ object GuidanceEngine {
         OverlayManager.hideDot()
         OverlayManager.hideArrow()
         OverlayManager.hideNextButton()
+        AmbiguityFlow.reset()
         WayloGuidanceService.instance?.speaker?.stop()
         Log.e(TAG, "Guidance stopped.")
         RunReport.endRun("stopped")
@@ -486,6 +487,7 @@ object GuidanceEngine {
         }
 
         currentIndex = index
+        AmbiguityFlow.clear()
         val step = steps[index]
         Log.e(TAG, "executeStep called for index $index: ${step.instruction}")
         Log.e(TAG, "findDescription: ${step.findDescription}")
@@ -668,6 +670,15 @@ object GuidanceEngine {
                     )
                 }
                 onTargetLocated(index, step, spoken, result)
+                return
+            }
+
+            // Waylo Hybrid "Which one?": 2–4 look-alikes that tie on score →
+            // remembered pick, or numbered circles for the user to choose.
+            if (isInExpectedApp(index) && AmbiguityFlow.tryStart(
+                    service, "$taskGeneration:$index", index, step, lastKnownForegroundPackage
+                ) { r -> onTargetLocated(index, step, spoken, r) }
+            ) {
                 return
             }
 
@@ -1642,6 +1653,9 @@ object GuidanceEngine {
     /** Called by the accessibility service on TYPE_VIEW_CLICKED. */
     fun onViewClicked(sourceNode: AccessibilityNodeInfo?) {
         if (!isRunning || steps.isEmpty() || pausedForFinancialApp) return
+        WayloGuidanceService.instance?.let { svc ->
+            if (AmbiguityFlow.onClick(svc, sourceNode) { i -> advanceFrom(i) }) return
+        }
         if (currentStepPhase != StepPhase.WAITING_FOR_ACTION) return
         if (currentVerification !is Verification.TapInApp) return
         checkTapInAppEvidence(currentIndex, viaClick = true, clickedNode = sourceNode)
@@ -2162,6 +2176,7 @@ object GuidanceEngine {
         // so it stays (un-suppressed) after a task instead of being torn down.
         OverlayManager.setMicButtonSuppressed(false)
         OverlayManager.hideNextButton()
+        AmbiguityFlow.reset()
         WayloGuidanceService.instance?.speaker?.speak("All done! Task complete.")
         isRunning = false
         Log.e(TAG, "Task complete: '$currentTask'")

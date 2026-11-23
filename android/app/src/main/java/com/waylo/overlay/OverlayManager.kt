@@ -364,6 +364,40 @@ object OverlayManager {
         }
     }
 
+    private var circlesView: NumberedCirclesView? = null
+
+    /** "Which one?": numbered circles at [points] (screen px). Non-touchable. */
+    fun showNumberedCircles(points: List<Pair<Int, Int>>) {
+        hideNumberedCircles()
+        val ctx = context ?: return
+        val wm = windowManager ?: return
+        if (!Settings.canDrawOverlays(ctx)) return
+        val view = NumberedCirclesView(ctx, points)
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+        try {
+            wm.addView(view, params)
+            circlesView = view
+        } catch (e: Exception) {
+            Log.e(TAG, "showNumberedCircles failed: ${e.message}")
+        }
+    }
+
+    fun hideNumberedCircles() {
+        val v = circlesView ?: return
+        try { windowManager?.removeView(v) } catch (_: Exception) {}
+        circlesView = null
+    }
+
     fun hideMicButton() {
         val mic = micButtonView ?: return
         val wm = windowManager ?: return

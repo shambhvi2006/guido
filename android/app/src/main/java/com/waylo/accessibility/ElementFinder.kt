@@ -144,7 +144,7 @@ object ElementFinder {
     ): MatchResult? {
         // Strip filler words, keep only meaningful tokens.
         val tokens = rawDescription.lowercase()
-            .replace(Regex("[^a-z0-9 ]"), " ")
+            .replace(NON_WORD, " ")
             .split(" ")
             .filter { it.length > 2 && it !in STOP_WORDS }
         val cleanedDescription = tokens.joinToString(" ")
@@ -188,6 +188,72 @@ object ElementFinder {
     }
 
     /**
+     * Everything that isn't a letter, combining mark or digit in ANY script.
+     * Waylo Hybrid: was `[^a-z0-9 ]`, which wiped out Hindi (Devanagari) and
+     * Punjabi (Gurmukhi) labels entirely. \p{M} keeps vowel signs (matras).
+     */
+    private val NON_WORD = Regex("[^\\p{L}\\p{M}\\p{N} ]")
+
+    /** Same tokenisation as [findElement]. */
+    fun tokenize(raw: String): List<String> =
+        raw.lowercase().replace(NON_WORD, " ").split(" ").filter { it.length > 2 && it !in STOP_WORDS }
+
+    /** Max numbered choices shown for "Which one?". */
+    const val MAX_CANDIDATES = 4
+
+    /**
+     * "Which one?" support (ported from the Mac app). When the best match does
+     * NOT clear [MIN_CONFIDENCE_GAP] over the runner-up, return the top close
+     * candidates (2..[MAX_CANDIDATES]) instead of nothing, so the user can pick.
+     * Returns an empty list when the best match is already confident, too weak,
+     * or there's only one distinct candidate.
+     */
+    fun findCandidates(
+        rawDescription: String,
+        alternateLabels: List<String> = emptyList(),
+        stepIndex: Int = -1
+    ): List<MatchResult> {
+        val tokens = tokenize(rawDescription)
+        val cleaned = tokens.joinToString(" ")
+        val service = WayloAccessibilityService.instance ?: return emptyList()
+        val scored = service.getAllNodes()
+            .filter { it.packageName?.toString() != OWN_PACKAGE && it.isVisibleToUser }
+            .map { node -> Pair(node, scoreNodeWithBreakdown(node, cleaned, tokens, null, alternateLabels).total) }
+            .filter { it.second > 0 }
+            .sortedByDescending { it.second }
+        val centers = scored.map { val b = getBoundsOnScreen(it.first); Pair(b.centerX(), b.centerY()) }
+        val picked = selectAmbiguous(scored.map { it.second }, centers)
+        Log.e("WAYLO_DOT", "findCandidates: '$cleaned' step=$stepIndex -> ${picked.size} candidates ${picked.map { scored[it].second }}")
+        return picked.map { i -> MatchResult(scored[i].first, scored[i].second, cleaned, scored.getOrNull(1)?.second ?: 0) }
+    }
+
+    /**
+     * Pure selection logic for [findCandidates] (unit-tested). [scores] must be
+     * sorted descending; [centers] are the matching on-screen centre points.
+     * Picks every candidate within [MIN_CONFIDENCE_GAP] of the top score (and
+     * itself above [MIN_CONFIDENT_SCORE]), skipping near-duplicates (a parent
+     * and child node at the same spot), capped at [MAX_CANDIDATES]. Returns
+     * indices, or empty unless there are at least 2.
+     */
+    fun selectAmbiguous(scores: List<Int>, centers: List<Pair<Int, Int>>, dupRadiusPx: Int = 24): List<Int> {
+        if (scores.size < 2) return emptyList()
+        val top = scores[0]
+        if (top < MIN_CONFIDENT_SCORE) return emptyList()
+        val picked = mutableListOf(0)
+        for (i in 1 until scores.size) {
+            if (picked.size >= MAX_CANDIDATES) break
+            if (top - scores[i] >= MIN_CONFIDENCE_GAP || scores[i] < MIN_CONFIDENT_SCORE) break
+            val (x, y) = centers[i]
+            val dup = picked.any { j ->
+                val (px, py) = centers[j]
+                kotlin.math.abs(px - x) <= dupRadiusPx && kotlin.math.abs(py - y) <= dupRadiusPx
+            }
+            if (!dup) picked.add(i)
+        }
+        return if (picked.size >= 2) picked else emptyList()
+    }
+
+    /**
      * Like [findElement] but only considers nodes that belong to a known
      * launcher package. Used for Step 1 of a task ("find the app icon").
      */
@@ -198,7 +264,7 @@ object ElementFinder {
         stepIndex: Int = -1
     ): MatchResult? {
         val tokens = rawDescription.lowercase()
-            .replace(Regex("[^a-z0-9 ]"), " ")
+            .replace(NON_WORD, " ")
             .split(" ")
             .filter { it.length > 2 && it !in STOP_WORDS }
         val cleanedDescription = tokens.joinToString(" ")
@@ -273,7 +339,7 @@ object ElementFinder {
         targetPackage: String? = null
     ): List<MatchResult?> = queries.map { query ->
         val tokens = query.findDescription.lowercase()
-            .replace(Regex("[^a-z0-9 ]"), " ")
+            .replace(NON_WORD, " ")
             .split(" ")
             .filter { it.length > 2 && it !in STOP_WORDS }
         val cleaned = tokens.joinToString(" ")
@@ -326,7 +392,7 @@ object ElementFinder {
         stepIndex: Int = -1
     ): MatchResult? {
         val visualTokens = visualDescription.orEmpty().lowercase()
-            .replace(Regex("[^a-z0-9 ]"), " ")
+            .replace(NON_WORD, " ")
             .split(" ")
             .filter { it.length > 2 && it !in STOP_WORDS }
         if (alternateLabels.isEmpty() && visualTokens.isEmpty()) return null

@@ -7,6 +7,7 @@ import android.util.Log
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -15,6 +16,7 @@ import com.waylo.R
 import com.waylo.ai.AiRouter
 import com.waylo.ai.AiSource
 import com.waylo.ai.Step
+import com.waylo.guidance.AmbiguityFlow
 import com.waylo.guidance.FinancialAppGuard
 import com.waylo.guidance.GuidanceEngine
 import com.waylo.i18n.AppLanguage
@@ -43,6 +45,8 @@ class HelpPanelActivity : AppCompatActivity() {
         const val EXTRA_TASK = "task"
         const val EXTRA_AUTOSTART = "autostart"
         const val EXTRA_GO_HOME = "go_home"
+        const val EXTRA_MODE = "mode"
+        const val MODE_PICK = "pick"
 
         /** Badge shown after the panel closes, so it's visible for a moment. */
         private const val BADGE_HOLD_MS = 1200L
@@ -58,6 +62,14 @@ class HelpPanelActivity : AppCompatActivity() {
                 putExtra(EXTRA_GO_HOME, goHome)
             }
             context.startActivity(intent)
+        }
+
+        /** "Which one?" AI help: [AmbiguityFlow.pendingPick] must be set first. */
+        fun openPick(context: Context) {
+            context.startActivity(Intent(context, HelpPanelActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(EXTRA_MODE, MODE_PICK)
+            })
         }
 
         fun badgeText(context: Context, source: AiSource): String? = when (source) {
@@ -105,8 +117,56 @@ class HelpPanelActivity : AppCompatActivity() {
 
         WayloGuidanceService.start(this) // the overlay + voice live in the service
 
+        if (intent.getStringExtra(EXTRA_MODE) == MODE_PICK) {
+            startPick()
+            return
+        }
         intent.getStringExtra(EXTRA_TASK)?.let { input.setText(it) }
         if (intent.getBooleanExtra(EXTRA_AUTOSTART, false)) submit()
+    }
+
+    /**
+     * PICK mode ("Which one?"): big number buttons the user can tap, while
+     * AiRouter.pickNumber looks at the screenshot with the numbers drawn on it.
+     */
+    private fun startPick() {
+        val pending = AmbiguityFlow.pendingPick ?: run { finish(); return }
+        findViewById<TextView>(R.id.help_title).text = getString(R.string.which_one_title)
+        input.visibility = View.GONE
+        buttons.visibility = View.GONE
+        val choices = findViewById<LinearLayout>(R.id.help_choices)
+        choices.visibility = View.VISIBLE
+        val size = (72 * resources.displayMetrics.density).toInt()
+        for (n in 1..pending.count) {
+            choices.addView(Button(this).apply {
+                text = n.toString()
+                textSize = 28f
+                setOnClickListener { finishPick(n, AiSource.NOT_CONFIGURED) }
+            }, LinearLayout.LayoutParams(0, size, 1f).apply { marginEnd = 8 })
+        }
+        showStatus(getString(R.string.help_thinking))
+        busy = true
+        lifecycleScope.launch {
+            val r = AiRouter.pickNumber(pending.question, pending.markedScreenshot, pending.count, language)
+            busy = false
+            if (isFinishing) return@launch
+            if (r.value != null) {
+                badgeText(this@HelpPanelActivity, r.source)?.let { badge.text = it; badge.visibility = View.VISIBLE }
+                showStatus("${getString(R.string.which_one_title)} → ${r.value}")
+                delay(BADGE_HOLD_MS)
+                finishPick(r.value, r.source)
+            } else {
+                // AI couldn't decide (or isn't set up): leave the number buttons for the user.
+                showStatus(getString(R.string.which_one_prompt))
+            }
+        }
+    }
+
+    private fun finishPick(number: Int, source: AiSource) {
+        if (isFinishing) return
+        AmbiguityFlow.onNumberChosen(number, source)
+        finish()
+        overridePendingTransition(0, 0)
     }
 
     private fun speak(text: String) {
