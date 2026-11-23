@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Waylo for Chrome: points at the next thing to click, speaks it in English, Hindi or Punjabi. Firebase AI Logic hybrid (Gemini Nano on-device, cloud fallback).",
+  "description": "Guido for Chrome: points at the next thing to click, speaks it in English, Hindi or Punjabi. Firebase AI Logic hybrid (Gemini Nano on-device, cloud fallback).",
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",

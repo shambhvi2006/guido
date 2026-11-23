@@ -1,4 +1,4 @@
-// Waylo side panel: task box → numbered element list + task go to the model
+// Guido side panel: task box → numbered element list + task go to the model
 // (Firebase AI Logic hybrid: Gemini Nano in Chrome first, cloud fallback) →
 // red dot on the element + spoken instruction → user clicks → next step.
 import { initializeApp } from "firebase/app";
@@ -54,7 +54,7 @@ function speak(text: string) {
   u.lang = lang();
   const voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").startsWith(lang().slice(0, 2)));
   if (voice) u.voice = voice;
-  else console.warn(`WAYLO_LANG: no ${lang()} voice installed, using the default voice`);
+  else console.warn(`GUIDO_LANG: no ${lang()} voice installed, using the default voice`);
   speechSynthesis.speak(u);
 }
 
@@ -78,7 +78,7 @@ function initFirebase() {
   try {
     initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
   } catch (e) {
-    console.error("WAYLO_APPCHECK init failed", e);
+    console.error("GUIDO_APPCHECK init failed", e);
   }
   const ai = getAI(app, { backend: new GoogleAIBackend() });
   model = getGenerativeModel(ai, {
@@ -97,7 +97,7 @@ async function startDeviceModel() {
     await m.initializeDeviceModel((p) => { status.textContent = `Downloading on-device model… ${Math.round(p * 100)}%`; });
     status.textContent = "";
   } catch (e) {
-    console.warn("WAYLO_AI on-device model unavailable, will use cloud", e);
+    console.warn("GUIDO_AI on-device model unavailable, will use cloud", e);
     status.textContent = "On-device model not available — using cloud.";
   }
 }
@@ -125,7 +125,7 @@ async function nextStep() {
     const res = await model.generateContent(prompt);
     const source = (res.response as unknown as { inferenceSource?: string }).inferenceSource;
     const text = res.response.text();
-    console.info(`WAYLO_AI fn=nextStep source=${source} latencyMs=${Math.round(performance.now() - t0)}`);
+    console.info(`GUIDO_AI fn=nextStep source=${source} latencyMs=${Math.round(performance.now() - t0)}`);
     showBadge(source);
     const step = parseNextStep(text, scan.elements.length);
     if (!step) { finish(t("fail")); return; }
@@ -139,7 +139,7 @@ async function nextStep() {
       say(step.instruction);
     }
   } catch (e) {
-    console.error(`WAYLO_AI fn=nextStep source=FAILED latencyMs=${Math.round(performance.now() - t0)}`, e);
+    console.error(`GUIDO_AI fn=nextStep source=FAILED latencyMs=${Math.round(performance.now() - t0)}`, e);
     finish(t("fail"));
   }
 }

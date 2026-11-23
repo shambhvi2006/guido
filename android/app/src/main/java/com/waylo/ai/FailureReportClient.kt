@@ -18,7 +18,7 @@ import org.json.JSONObject
  */
 object FailureReportClient {
 
-    private const val TAG = "WAYLO_DOT"
+    private const val TAG = "GUIDO_DOT"
 
     data class CorrectedTarget(
         val bounds: Rect?,

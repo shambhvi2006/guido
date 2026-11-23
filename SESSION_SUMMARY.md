@@ -1,5 +1,7 @@
 # Waylo Hybrid: session summary (2026-11-23)
 
+> **Note (session 2):** the app is now called **Guido** (`applicationId com.guido.app`), and log tags were renamed `WAYLO_*` → `GUIDO_*`; the tags below use the new names. See `SESSION_2_SUMMARY.md`.
+
 Everything is in `~/waylo-hybrid/`, which is one local git repo. Nothing was pushed, no GitHub repo was created, and no server, AWS or cloud console was touched. `_reference/` is the read-only clone of the old app and is git-ignored.
 
 - `android/`: the Android app (applicationId `com.waylo.hybrid`, Kotlin package still `com.waylo`).
@@ -20,8 +22,8 @@ At the end of the session, `./gradlew clean assembleDebug testDebugUnitTest` pas
 | 2. `AiRouter` + Firebase AI Logic | `ai/AiRouter.kt` is the only code that calls a model. It has `plan`, `pickNumber` and `explain`, and each returns `AiResult` (value, source ON_DEVICE/CLOUD/NOT_CONFIGURED/FAILED/CACHE, latency, error, on-device availability). App Check uses the debug provider. The google-services plugin is applied only if `app/google-services.json` exists. Prompts and parsing live in `AiPrompts.kt` and have unit tests. | `97ef79c` |
 | 3. Help panel | `ui/HelpPanelActivity`: translucent, dimmed, no animation. A big bottom card with "What do you want to do?", a 🎤 Speak button, a text box, Go and Close. It shows "Thinking…" and a badge (🔒 On your phone / ☁️ Cloud help / ⚡ Remembered). The bottom-right overlay button opens it, and so does the main screen's Start button. | `98d9d70` |
 | 4. "Which one?" + PickMemory | `ElementFinder.findCandidates` returns the top 2–4 near-tied candidates (pure logic in `selectAmbiguous` is unit-tested). `AmbiguityFlow` first tries a remembered pick and points at it. If there is none, it shows numbered circles and says the prompt, and the user's tap picks one, is remembered and advances the step. After 8 s with no tap, it opens the help panel in "pick" mode with a numbered screenshot and calls `AiRouter.pickNumber`. Big number buttons also let the user choose there. `PickMemory` stores fractions keyed by package + step text in SharedPreferences. | `5beb82e` |
-| 5. English / Hindi / Punjabi | `AppLanguage` (EN/HI/PA → en-IN/hi-IN/pa-IN) is saved in prefs. `LanguageActivity` is the first screen, with three huge buttons. The app UI follows the choice. TTS and the speech recognizer use the locale and fall back to English, logging `WAYLO_LANG`. Hindi runs OCR as Latin plus Devanagari; Punjabi skips OCR. `values-hi` and `values-pa` cover every user-facing string and are marked MACHINE-TRANSLATED. No hardcoded `"en"` is left. | `0c4bba2` |
-| 6. PlanCache | `data/PlanCache.kt` is a JSON file in app storage keyed by normalized task + language + package, max 200 entries, oldest dropped first. The help panel checks it before calling the AI (logs `WAYLO_CACHE: HIT …` and shows ⚡ Remembered). Plans are saved only when a task completes. Has unit tests. | `592ffa2` |
+| 5. English / Hindi / Punjabi | `AppLanguage` (EN/HI/PA → en-IN/hi-IN/pa-IN) is saved in prefs. `LanguageActivity` is the first screen, with three huge buttons. The app UI follows the choice. TTS and the speech recognizer use the locale and fall back to English, logging `GUIDO_LANG`. Hindi runs OCR as Latin plus Devanagari; Punjabi skips OCR. `values-hi` and `values-pa` cover every user-facing string and are marked MACHINE-TRANSLATED. No hardcoded `"en"` is left. | `0c4bba2` |
+| 6. PlanCache | `data/PlanCache.kt` is a JSON file in app storage keyed by normalized task + language + package, max 200 entries, oldest dropped first. The help panel checks it before calling the AI (logs `GUIDO_CACHE: HIT …` and shows ⚡ Remembered). Plans are saved only when a task completes. Has unit tests. | `592ffa2` |
 | 7. Restricted settings guide | `ui/RestrictedSettingsActivity`: a 3-step screen with "Open App info" and "Open Accessibility" buttons, in the chosen language. On Android 13+ the onboarding Accessibility button opens it. It closes itself once the service is on. | `dff548c` |
 | 8. Chrome extension | MV3 side panel with a task box, EN/HI/PA picker, badge and `speechSynthesis`. The content script builds a numbered list of visible elements, draws a pulsing dot and ring or numbered circles, and reports clicks. Uses `firebase/ai` with `PREFER_ON_DEVICE` and calls `initializeDeviceModel()` on the Go click. App Check runs in debug mode. Config is a placeholder; the real `src/firebase-config.ts` is git-ignored. Includes a README. | `e0c53f1` |
 
@@ -56,11 +58,11 @@ At the end of the session, `./gradlew clean assembleDebug testDebugUnitTest` pas
 ## 4. What Shambhvi must do next
 
 1. **Create the Firebase project**, enable **Firebase AI Logic** with the Gemini Developer API, and register the Android app with package **`com.waylo.hybrid`**. Put `google-services.json` in `android/app/`. The build picks it up automatically, and `BuildConfig.FIREBASE_CONFIGURED` becomes true.
-2. **Register the Android App Check debug token:** run the app, read logcat tag `DebugAppCheckProvider` (Waylo also logs a hint under `WAYLO_APPCHECK`), then Firebase console → App Check → Apps → Manage debug tokens.
+2. **Register the Android App Check debug token:** run the app, read logcat tag `DebugAppCheckProvider` (Waylo also logs a hint under `GUIDO_APPCHECK`), then Firebase console → App Check → Apps → Manage debug tokens.
 3. **Register a web app** for the extension. Copy `chrome-extension/src/firebase-config.example.ts` to `src/firebase-config.ts` and fill it in, including a reCAPTCHA v3 site key. Then `npm run build` and load `dist/` unpacked. Register the debug token that the side panel's DevTools console prints.
 4. **Chrome flags:** `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` → Enabled, restart. Needs Chrome 139+.
 5. **Have native speakers check** `android/app/src/main/res/values-hi/strings.xml`, `values-pa/strings.xml` and the `UI` table in `chrome-extension/src/prompts.ts`. All are machine-translated.
-6. **Phone test of the on-device rule:** does Nano answer from `HelpPanelActivity`, and what does `WAYLO_AI` show for calls from the background (vision fallback)? If Nano is unreliable, set `AiRouter.mode = InferenceMode.PREFER_IN_CLOUD`.
+6. **Phone test of the on-device rule:** does Nano answer from `HelpPanelActivity`, and what does `GUIDO_AI` show for calls from the background (vision fallback)? If Nano is unreliable, set `AiRouter.mode = InferenceMode.PREFER_IN_CLOUD`.
 7. Before the public repo: check that `README.md`, the license header and the repo description mention Firebase AI Logic + App Check (hackathon rules).
 
 ## 5. How to verify
@@ -69,16 +71,16 @@ At the end of the session, `./gradlew clean assembleDebug testDebugUnitTest` pas
 cd ~/waylo-hybrid && . ./env.sh
 cd android && ./gradlew assembleDebug testDebugUnitTest      # expect BUILD SUCCESSFUL, 106 tests
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb logcat -s WAYLO_AI WAYLO_CACHE WAYLO_LANG WAYLO_APPCHECK DebugAppCheckProvider WAYLO_DOT
+adb logcat -s GUIDO_AI GUIDO_CACHE GUIDO_LANG GUIDO_APPCHECK DebugAppCheckProvider GUIDO_DOT
 ```
 
 What to look for in logcat:
 
-- `WAYLO_APPCHECK`: "Debug App Check provider installed…", then "App Check token OK". Without `google-services.json` it says "No google-services.json in this build".
-- `WAYLO_AI`: `fn=plan source=ON_DEVICE|CLOUD|NOT_CONFIGURED|FAILED latencyMs=… onDeviceAvailable=true|false error=…`
-- `WAYLO_CACHE`: `MISS '…'` on first run, `SAVED '…'` when the task completes, `HIT '…'` the next time (with the ⚡ Remembered badge).
-- `WAYLO_LANG`: "TTS language set to hi-IN", or "TTS has no pa-IN … falling back to English". For Punjabi you'll also see "OCR skipped: no ML Kit recognizer for Gurmukhi".
-- `WAYLO_DOT`: `findCandidates: … -> N candidates`, `AmbiguityFlow: asking user to pick among N`, `PickMemory saved …`, `AmbiguityFlow: PickMemory hit`.
+- `GUIDO_APPCHECK`: "Debug App Check provider installed…", then "App Check token OK". Without `google-services.json` it says "No google-services.json in this build".
+- `GUIDO_AI`: `fn=plan source=ON_DEVICE|CLOUD|NOT_CONFIGURED|FAILED latencyMs=… onDeviceAvailable=true|false error=…`
+- `GUIDO_CACHE`: `MISS '…'` on first run, `SAVED '…'` when the task completes, `HIT '…'` the next time (with the ⚡ Remembered badge).
+- `GUIDO_LANG`: "TTS language set to hi-IN", or "TTS has no pa-IN … falling back to English". For Punjabi you'll also see "OCR skipped: no ML Kit recognizer for Gurmukhi".
+- `GUIDO_DOT`: `findCandidates: … -> N candidates`, `AmbiguityFlow: asking user to pick among N`, `PickMemory saved …`, `AmbiguityFlow: PickMemory hit`.
 
 Chrome extension:
 
@@ -86,7 +88,7 @@ Chrome extension:
 cd ~/waylo-hybrid/chrome-extension && npm install && npm run build && npm run typecheck && npm test
 ```
 
-Then load `dist/` at `chrome://extensions` and open the side panel's DevTools to see `WAYLO_AI fn=nextStep source=on_device|in_cloud`.
+Then load `dist/` at `chrome://extensions` and open the side panel's DevTools to see `GUIDO_AI fn=nextStep source=on_device|in_cloud`.
 
 ## 6. Risks I noticed
 

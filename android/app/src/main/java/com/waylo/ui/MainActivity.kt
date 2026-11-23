@@ -133,13 +133,13 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle("You've used your $used free tasks")
             .setMessage(
-                "Unlock unlimited Waylo guidance for just ₹${EntitlementManager.PRICE_INR}/month.\n\n" +
+                "Unlock unlimited Guido guidance for just ₹${EntitlementManager.PRICE_INR}/month.\n\n" +
                     "Pay with any UPI app, then tap \"I've paid — unlock\"."
             )
             .setPositiveButton("Pay ₹${EntitlementManager.PRICE_INR} with UPI") { _, _ -> payWithUpi() }
             .setNeutralButton("I've paid — unlock") { _, _ ->
                 EntitlementManager.setPro(this, true)
-                Toast.makeText(this, "Unlocked! Enjoy unlimited Waylo 🎉", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Unlocked! Enjoy unlimited Guido 🎉", Toast.LENGTH_LONG).show()
             }
             .setNegativeButton("Not now", null)
             .show()
@@ -154,7 +154,7 @@ class MainActivity : AppCompatActivity() {
         }
         val uri = Uri.parse(
             "upi://pay?pa=$upiId&pn=${Uri.encode(EntitlementManager.UPI_PAYEE_NAME)}" +
-                "&am=${EntitlementManager.PRICE_INR}.00&cu=INR&tn=${Uri.encode("Waylo unlimited")}"
+                "&am=${EntitlementManager.PRICE_INR}.00&cu=INR&tn=${Uri.encode("Guido unlimited")}"
         )
         try {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, uri), "Pay with"))
@@ -210,7 +210,7 @@ class MainActivity : AppCompatActivity() {
         if (WayloAccessibilityService.instance == null) {
             Toast.makeText(
                 this,
-                "Please enable Waylo in Accessibility Settings first",
+                "Please enable Guido in Accessibility Settings first",
                 Toast.LENGTH_LONG
             ).show()
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))

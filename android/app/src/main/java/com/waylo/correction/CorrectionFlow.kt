@@ -41,7 +41,7 @@ import java.util.Locale
  */
 object CorrectionFlow {
 
-    private const val TAG = "WAYLO_DOT"
+    private const val TAG = "GUIDO_DOT"
 
     /** How long after a spoken correction we still accept a "the correct one is here" tap. */
     private const val AWAITING_TAP_WINDOW_MS = 15_000L

@@ -25,7 +25,7 @@ import java.util.Locale
  *     /sdcard/Android/data/com.waylo/files/reports/run_<ts>_<sid>.jsonl
  *
  * Line 1 is a `meta` record (task, device, launcher, the entire plan). Every
- * WAYLO_VERIFY event (routed here by [WayloVerify]) appends one `event`
+ * GUIDO_VERIFY event (routed here by [WayloVerify]) appends one `event`
  * record. [endRun] appends a final `end` record and refreshes `latest.md`, a
  * short human-readable digest of the most recent run.
  *
@@ -41,7 +41,7 @@ import java.util.Locale
  */
 object RunReport {
 
-    private const val TAG = "WAYLO_REPORT"
+    private const val TAG = "GUIDO_REPORT"
     private const val DIR = "reports"
 
     /** Cap the in-memory copy kept for the Markdown digest; the JSONL on disk is unbounded and authoritative. */
@@ -212,7 +212,7 @@ object RunReport {
         val dir = reportDir ?: return
         val m = meta
         val sb = StringBuilder()
-        sb.append("# Waylo run report\n\n")
+        sb.append("# Guido run report\n\n")
         if (m != null) {
             sb.append("- **Task:** ").append(m.optString("task")).append('\n')
             sb.append("- **App:** ").append(m.optString("appName", "?"))

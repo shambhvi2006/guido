@@ -34,7 +34,7 @@ import com.waylo.ui.HelpPanelActivity
  */
 object AmbiguityFlow {
 
-    private const val TAG = "WAYLO_DOT"
+    private const val TAG = "GUIDO_DOT"
     const val AI_HELP_DELAY_MS = 8_000L
 
     data class Active(
@@ -116,7 +116,7 @@ object AmbiguityFlow {
     /** From the help panel: the AI (or the user, via a number button) chose [number] (1-based), or null for none. */
     fun onNumberChosen(number: Int?, source: AiSource) {
         val a = active ?: return
-        Log.i("WAYLO_AI", "AmbiguityFlow: pick=$number source=$source")
+        Log.i("GUIDO_AI", "AmbiguityFlow: pick=$number source=$source")
         if (number == null || number !in 1..a.centers.size) return
         val b = a.bounds[number - 1]
         // Keep the circles + tap capture active: the real tap still records PickMemory.

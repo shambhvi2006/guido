@@ -1,4 +1,4 @@
-// Waylo content script: lists the page's visible interactive elements, draws
+// Guido content script: lists the page's visible interactive elements, draws
 // a pulsing red dot + ring on the one to click (or numbered circles for
 // "Which one?"), and tells the side panel when the user clicks it.
 import type { FromContent, PageElement, ToContent } from "./messages";

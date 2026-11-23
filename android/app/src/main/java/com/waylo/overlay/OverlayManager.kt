@@ -29,7 +29,7 @@ import com.waylo.ocr.ScreenAnalysisPipeline.PipelineResult
  */
 object OverlayManager {
 
-    private const val TAG = "WAYLO_DOT"
+    private const val TAG = "GUIDO_DOT"
 
     private var windowManager: WindowManager? = null
     private var dotView: DotView? = null

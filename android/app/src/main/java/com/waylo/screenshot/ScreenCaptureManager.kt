@@ -27,7 +27,7 @@ import android.view.WindowManager
  */
 object ScreenCaptureManager {
 
-    private const val TAG = "Waylo"
+    private const val TAG = "Guido"
     const val REQUEST_CODE = 1001
 
     private var projectionManager: MediaProjectionManager? = null
@@ -183,7 +183,7 @@ object ScreenCaptureManager {
             }
 
             virtualDisplay = projection.createVirtualDisplay(
-                "WayloCapture",
+                "GuidoCapture",
                 width, height, dpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                 imageReader.surface,

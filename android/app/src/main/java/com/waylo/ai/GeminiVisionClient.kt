@@ -14,7 +14,7 @@ import org.json.JSONObject
  */
 object GeminiVisionClient {
 
-    private const val TAG = "WAYLO_DOT"
+    private const val TAG = "GUIDO_DOT"
 
     data class LocateResult(
         val found: Boolean,

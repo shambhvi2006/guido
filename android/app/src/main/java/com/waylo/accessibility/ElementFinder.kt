@@ -18,7 +18,7 @@ import android.view.accessibility.AccessibilityNodeInfo
  */
 object ElementFinder {
 
-    private const val TAG = "Waylo"
+    private const val TAG = "Guido"
 
     /** Minimum score required for a match to be considered reliable. */
     private const val MIN_SCORE = 30
@@ -30,7 +30,7 @@ object ElementFinder {
      * app's name as text). [findOnHomeScreen] doesn't need this: it's already
      * restricted to [LAUNCHER_PACKAGES], which never includes this one.
      */
-    private const val OWN_PACKAGE = "com.waylo"
+    private val OWN_PACKAGE = com.waylo.BuildConfig.APPLICATION_ID
 
     /**
      * Confidence floor for [MatchResult.isConfident]. Calibrated from observed
@@ -95,7 +95,7 @@ object ElementFinder {
     )
 
     /**
-     * WAYLO_VERIFY diagnostic log for a single tree-scan attempt (findElement/
+     * GUIDO_VERIFY diagnostic log for a single tree-scan attempt (findElement/
      * findOnHomeScreen/scorePartialMatch). Reports confidence against the SAME
      * gate as [MatchResult.isConfident] (MIN_CONFIDENT_SCORE/MIN_CONFIDENCE_GAP)
      * regardless of which looser threshold the calling function itself uses
@@ -148,16 +148,16 @@ object ElementFinder {
             .split(" ")
             .filter { it.length > 2 && it !in STOP_WORDS }
         val cleanedDescription = tokens.joinToString(" ")
-        Log.e("WAYLO_DOT", "findElement: raw='$rawDescription' → cleaned='$cleanedDescription' targetPkg=$targetPackage")
+        Log.e("GUIDO_DOT", "findElement: raw='$rawDescription' → cleaned='$cleanedDescription' targetPkg=$targetPackage")
 
         val service = WayloAccessibilityService.instance ?: run {
-            Log.e("WAYLO_DOT", "findElement: accessibility service not connected!")
+            Log.e("GUIDO_DOT", "findElement: accessibility service not connected!")
             return null
         }
 
         // Never consider our own UI a guidance target (see OWN_PACKAGE).
         val allNodes = service.getAllNodes().filter { it.packageName?.toString() != OWN_PACKAGE }
-        Log.e("WAYLO_DOT", "findElement: scanning ${allNodes.size} nodes for '$cleanedDescription'")
+        Log.e("GUIDO_DOT", "findElement: scanning ${allNodes.size} nodes for '$cleanedDescription'")
 
         val scored = allNodes
             .map { node -> Pair(node, scoreNodeWithBreakdown(node, cleanedDescription, tokens, targetPackage, alternateLabels)) }
@@ -167,7 +167,7 @@ object ElementFinder {
         val top3 = scored.take(3)
         top3.forEach { (node, breakdown) ->
             Log.e(
-                "WAYLO_DOT",
+                "GUIDO_DOT",
                 "  Candidate: score=${breakdown.total} desc='${node.contentDescription}' " +
                     "text='${node.text}' viewId='${node.viewIdResourceName}' pkg='${node.packageName}' " +
                     "[${breakdown.parts.joinToString(", ")}]"
@@ -179,10 +179,10 @@ object ElementFinder {
         val best = scored.firstOrNull()
         val runnerUp = scored.getOrNull(1)?.second?.total ?: 0
         return if (best != null && best.second.total > MIN_SCORE) {
-            Log.e("WAYLO_DOT", "findElement: FOUND '${best.first.contentDescription}' score=${best.second.total} runnerUp=$runnerUp")
+            Log.e("GUIDO_DOT", "findElement: FOUND '${best.first.contentDescription}' score=${best.second.total} runnerUp=$runnerUp")
             MatchResult(best.first, best.second.total, cleanedDescription, runnerUp)
         } else {
-            Log.e("WAYLO_DOT", "findElement: NOT FOUND (best score=${best?.second?.total ?: 0}, threshold=$MIN_SCORE)")
+            Log.e("GUIDO_DOT", "findElement: NOT FOUND (best score=${best?.second?.total ?: 0}, threshold=$MIN_SCORE)")
             null
         }
     }
@@ -223,7 +223,7 @@ object ElementFinder {
             .sortedByDescending { it.second }
         val centers = scored.map { val b = getBoundsOnScreen(it.first); Pair(b.centerX(), b.centerY()) }
         val picked = selectAmbiguous(scored.map { it.second }, centers)
-        Log.e("WAYLO_DOT", "findCandidates: '$cleaned' step=$stepIndex -> ${picked.size} candidates ${picked.map { scored[it].second }}")
+        Log.e("GUIDO_DOT", "findCandidates: '$cleaned' step=$stepIndex -> ${picked.size} candidates ${picked.map { scored[it].second }}")
         return picked.map { i -> MatchResult(scored[i].first, scored[i].second, cleaned, scored.getOrNull(1)?.second ?: 0) }
     }
 
@@ -291,7 +291,7 @@ object ElementFinder {
 
         scored.take(3).forEachIndexed { i, (node, breakdown) ->
             Log.e(
-                "WAYLO_DOT",
+                "GUIDO_DOT",
                 "  home #${i + 1} score=${breakdown.total} text='${node.text}' " +
                     "desc='${node.contentDescription}' viewId='${node.viewIdResourceName}' " +
                     "pkg='${node.packageName}' [${breakdown.parts.joinToString(", ")}]"
@@ -303,10 +303,10 @@ object ElementFinder {
         val best = scored.firstOrNull()
         val runnerUp = scored.getOrNull(1)?.second?.total ?: 0
         return if (best != null && best.second.total > MIN_SCORE) {
-            Log.e("WAYLO_DOT", "findOnHomeScreen: FOUND (score ${best.second.total}, runnerUp=$runnerUp).")
+            Log.e("GUIDO_DOT", "findOnHomeScreen: FOUND (score ${best.second.total}, runnerUp=$runnerUp).")
             MatchResult(best.first, best.second.total, "homeScreen", runnerUp)
         } else {
-            Log.e("WAYLO_DOT", "findOnHomeScreen: NOT FOUND (best ${best?.second?.total ?: 0}).")
+            Log.e("GUIDO_DOT", "findOnHomeScreen: NOT FOUND (best ${best?.second?.total ?: 0}).")
             null
         }
     }

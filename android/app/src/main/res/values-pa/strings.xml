@@ -5,25 +5,25 @@
     every line before the demo — especially tone for elderly users.
 -->
 <resources>
-    <string name="tts_welcome">ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਮੈਂ ਵੇਲੋ ਹਾਂ। ਮੈਂ ਤੁਹਾਡਾ ਫ਼ੋਨ ਚਲਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਾਂਗਾ।</string>
+    <string name="tts_welcome">ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਮੈਂ ਗਾਈਡੋ ਹਾਂ। ਮੈਂ ਤੁਹਾਡਾ ਫ਼ੋਨ ਚਲਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਾਂਗਾ।</string>
     <string name="task_complete">ਹੋ ਗਿਆ!</string>
-    <string name="thinking">ਵੇਲੋ ਸੋਚ ਰਿਹਾ ਹੈ...</string>
+    <string name="thinking">ਗਾਈਡੋ ਸੋਚ ਰਿਹਾ ਹੈ...</string>
     <string name="element_not_found">ਕਿਰਪਾ ਕਰਕੇ ਰੁਕੋ, ਲੱਭ ਰਿਹਾ ਹਾਂ...</string>
-    <string name="guidance_failed">ਵੇਲੋ ਨਾਲ ਜੁੜ ਨਹੀਂ ਸਕੇ। ਕਿਰਪਾ ਕਰਕੇ ਇੰਟਰਨੈੱਟ ਵੇਖੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="guidance_failed">ਗਾਈਡੋ ਨਾਲ ਜੁੜ ਨਹੀਂ ਸਕੇ। ਕਿਰਪਾ ਕਰਕੇ ਇੰਟਰਨੈੱਟ ਵੇਖੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
 
     <string name="ob_welcome_tagline">ਤੁਹਾਡਾ ਫ਼ੋਨ। ਸੌਖਾ ਰਾਹ।</string>
     <string name="ob_get_started">ਸ਼ੁਰੂ ਕਰੋ</string>
 
     <string name="ob_overlay_title">ਦੂਜੀਆਂ ਐਪਾਂ ਉੱਤੇ ਦਿਖਾਉਣਾ</string>
-    <string name="ob_overlay_body">ਵੇਲੋ ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ ਉੱਤੇ ਇੱਕ ਬਿੰਦੂ ਦਿਖਾਉਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਪਤਾ ਲੱਗੇ ਕਿ ਕਿੱਥੇ ਦਬਾਉਣਾ ਹੈ।</string>
+    <string name="ob_overlay_body">ਗਾਈਡੋ ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ ਉੱਤੇ ਇੱਕ ਬਿੰਦੂ ਦਿਖਾਉਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਪਤਾ ਲੱਗੇ ਕਿ ਕਿੱਥੇ ਦਬਾਉਣਾ ਹੈ।</string>
     <string name="ob_overlay_button">ਇਜਾਜ਼ਤ ਦਿਓ</string>
 
     <string name="ob_accessibility_title">ਸਕ੍ਰੀਨ ਪੜ੍ਹਨਾ</string>
-    <string name="ob_accessibility_body">ਵੇਲੋ ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ ਪੜ੍ਹਦਾ ਹੈ ਤਾਂ ਜੋ ਸਹੀ ਥਾਂ ਦੱਸ ਸਕੇ। ਇਹ ਪਾਸਵਰਡ ਨਹੀਂ ਵੇਖ ਸਕਦਾ।</string>
+    <string name="ob_accessibility_body">ਗਾਈਡੋ ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ ਪੜ੍ਹਦਾ ਹੈ ਤਾਂ ਜੋ ਸਹੀ ਥਾਂ ਦੱਸ ਸਕੇ। ਇਹ ਪਾਸਵਰਡ ਨਹੀਂ ਵੇਖ ਸਕਦਾ।</string>
     <string name="ob_accessibility_button">ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਚਾਲੂ ਕਰੋ</string>
 
     <string name="ob_capture_title">ਸਕ੍ਰੀਨ ਦੀ ਫ਼ੋਟੋ ਲੈਣਾ</string>
-    <string name="ob_capture_body">ਜਦੋਂ ਵੇਲੋ ਨੂੰ ਬਟਨ ਆਪਣੇ ਆਪ ਨਹੀਂ ਲੱਭਦਾ, ਤਾਂ ਉਹ ਸਕ੍ਰੀਨ ਦੀ ਫ਼ੋਟੋ ਲੈ ਕੇ ਸਮਝਦਾ ਹੈ।</string>
+    <string name="ob_capture_body">ਜਦੋਂ ਗਾਈਡੋ ਨੂੰ ਬਟਨ ਆਪਣੇ ਆਪ ਨਹੀਂ ਲੱਭਦਾ, ਤਾਂ ਉਹ ਸਕ੍ਰੀਨ ਦੀ ਫ਼ੋਟੋ ਲੈ ਕੇ ਸਮਝਦਾ ਹੈ।</string>
     <string name="ob_capture_button">ਸਕ੍ਰੀਨ ਕੈਪਚਰ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ</string>
     <string name="ob_skip">ਹੁਣੇ ਛੱਡੋ</string>
     <string name="ob_finish">ਸਭ ਹੋ ਗਿਆ →</string>
@@ -37,8 +37,8 @@
     <string name="main_mic_content_description">ਬੋਲ ਕੇ ਦੱਸੋ</string>
     <string name="main_start_guidance">ਸ਼ੁਰੂ ਕਰੋ →</string>
     <string name="main_recent">ਹਾਲ ਦੇ ਕੰਮ</string>
-    <string name="main_active">ਵੇਲੋ ਚਾਲੂ ਹੈ</string>
-    <string name="main_inactive">ਵੇਲੋ ਬੰਦ ਹੈ</string>
+    <string name="main_active">ਗਾਈਡੋ ਚਾਲੂ ਹੈ</string>
+    <string name="main_inactive">ਗਾਈਡੋ ਬੰਦ ਹੈ</string>
 
     <string name="main_quick_tasks">ਇਹਨਾਂ ਵਿੱਚੋਂ ਕੋਈ ਅਜ਼ਮਾਓ</string>
     <string name="quick_task_whatsapp_photo">ਵਟਸਐਪ ਉੱਤੇ ਫ਼ੋਟੋ ਭੇਜੋ</string>
@@ -52,9 +52,9 @@
     <string name="perm_capture">ਸਕ੍ਰੀਨ ਕੈਪਚਰ</string>
     <string name="perm_microphone">ਮਾਈਕ੍ਰੋਫ਼ੋਨ</string>
 
-    <string name="notif_channel_name">ਵੇਲੋ ਮਦਦ</string>
-    <string name="notif_title">ਵੇਲੋ ਤੁਹਾਡੀ ਮਦਦ ਕਰ ਰਿਹਾ ਹੈ</string>
-    <string name="notif_text">ਵੇਲੋ ਉੱਤੇ ਵਾਪਸ ਜਾਣ ਲਈ ਦਬਾਓ</string>
+    <string name="notif_channel_name">ਗਾਈਡੋ ਮਦਦ</string>
+    <string name="notif_title">ਗਾਈਡੋ ਤੁਹਾਡੀ ਮਦਦ ਕਰ ਰਿਹਾ ਹੈ</string>
+    <string name="notif_text">ਗਾਈਡੋ ਉੱਤੇ ਵਾਪਸ ਜਾਣ ਲਈ ਦਬਾਓ</string>
 
     <string name="dot_tap_here">ਇੱਥੇ ਦਬਾਓ</string>
     <string name="tts_unavailable">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਬੋਲਣ ਦੀ ਸਹੂਲਤ ਨਹੀਂ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ Play Store ਤੋਂ Google TTS ਇੰਸਟਾਲ ਕਰੋ।</string>
@@ -75,12 +75,12 @@
     <string name="which_one_title">ਕਿਹੜਾ?</string>
     <string name="which_one_prompt">ਮੈਨੂੰ ਕੁਝ ਵਿਕਲਪ ਦਿਖ ਰਹੇ ਹਨ। ਸਹੀ ਵਾਲੇ ਉੱਤੇ ਦਬਾਓ।</string>
 
-    <string name="rs_title">ਵੇਲੋ ਚਾਲੂ ਕਰੋ</string>
+    <string name="rs_title">ਗਾਈਡੋ ਚਾਲੂ ਕਰੋ</string>
     <string name="rs_intro">Play Store ਤੋਂ ਬਾਹਰੋਂ ਇੰਸਟਾਲ ਕੀਤੀਆਂ ਐਪਾਂ ਲਈ Android ਇਹ ਸੈਟਿੰਗ ਰੋਕ ਦਿੰਦਾ ਹੈ। ਇਹ 3 ਕੰਮ ਇੱਕ ਵਾਰ ਕਰੋ:</string>
-    <string name="rs_step1">1. ਵੇਲੋ ਦੀ ਐਪ ਜਾਣਕਾਰੀ (App info) ਖੋਲ੍ਹੋ।</string>
+    <string name="rs_step1">1. ਗਾਈਡੋ ਦੀ ਐਪ ਜਾਣਕਾਰੀ (App info) ਖੋਲ੍ਹੋ।</string>
     <string name="rs_step1_button">ਐਪ ਜਾਣਕਾਰੀ ਖੋਲ੍ਹੋ</string>
     <string name="rs_step2">2. ਉੱਪਰ ਸੱਜੇ ਪਾਸੇ ⋮ ਮੀਨੂ ਦਬਾਓ, ਫਿਰ \"Allow restricted settings\" ਦਬਾਓ।</string>
-    <string name="rs_step3">3. ਵਾਪਸ ਆਓ ਅਤੇ Accessibility ਵਿੱਚ ਵੇਲੋ ਚਾਲੂ ਕਰੋ।</string>
+    <string name="rs_step3">3. ਵਾਪਸ ਆਓ ਅਤੇ Accessibility ਵਿੱਚ ਗਾਈਡੋ ਚਾਲੂ ਕਰੋ।</string>
     <string name="rs_step3_button">Accessibility ਖੋਲ੍ਹੋ</string>
     <string name="rs_link">ਚਾਲੂ ਨਹੀਂ ਹੋ ਰਿਹਾ? ਇੱਥੇ ਦਬਾਓ</string>
 </resources>

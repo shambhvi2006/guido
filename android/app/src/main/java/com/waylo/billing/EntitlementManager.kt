@@ -16,7 +16,7 @@ object EntitlementManager {
 
     /** Collection UPI ID for the ₹99 upgrade. */
     const val UPI_ID = "shambhvis@icici"
-    const val UPI_PAYEE_NAME = "Waylo"
+    const val UPI_PAYEE_NAME = "Guido"
     const val PRICE_INR = 99
 
     private const val PREFS = "waylo_entitlement"

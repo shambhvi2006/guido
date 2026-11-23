@@ -41,7 +41,7 @@
         android:textColor="@color/white_70"
         android:textSize="18sp"
         app:layout_constraintTop_toBottomOf="@id/title"
-        tools:text="Waylo places a dot on your screen to show exactly what to tap." />
+        tools:text="Guido places a dot on your screen to show exactly what to tap." />
 
     <!-- Status badge: colored dot + label -->
     <LinearLayout

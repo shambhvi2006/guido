@@ -33,7 +33,7 @@ import com.waylo.voice.Speaker
 class WayloGuidanceService : Service() {
 
     companion object {
-        private const val TAG = "Waylo"
+        private const val TAG = "Guido"
         const val CHANNEL_ID = "waylo_guidance"
         const val NOTIFICATION_ID = 42
         const val REENABLE_NOTIFICATION_ID = 43
@@ -68,12 +68,12 @@ class WayloGuidanceService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        Log.e("WAYLO_DOT", "Service onCreate fired")
-        Log.e("WAYLO_DOT", "Overlay permission: ${Settings.canDrawOverlays(this)}")
+        Log.e("GUIDO_DOT", "Service onCreate fired")
+        Log.e("GUIDO_DOT", "Overlay permission: ${Settings.canDrawOverlays(this)}")
         speaker = Speaker(this)
         com.waylo.ocr.OcrAnalyzer.language = com.waylo.i18n.AppLanguage.current(this)
         OverlayManager.init(this) // service context — overlay survives leaving the app
-        Log.e("WAYLO_DOT", "OverlayManager initialized")
+        Log.e("GUIDO_DOT", "OverlayManager initialized")
         // Waylo Hybrid: the bottom-right overlay button now opens the help panel
         // (HelpPanelActivity), where all AI calls happen in the foreground.
         OverlayManager.showMicButton { com.waylo.ui.HelpPanelActivity.open(this) }
@@ -175,7 +175,7 @@ class WayloGuidanceService : Service() {
 
     /**
      * Post a tappable notification that takes the user straight to Accessibility
-     * settings to turn Waylo back on — shown after Waylo auto-disabled itself
+     * settings to turn Guido back on — shown after Waylo auto-disabled itself
      * for a banking app (see [com.waylo.guidance.FinancialAppGuard]). Best-effort:
      * on Android 13+ this silently no-ops if POST_NOTIFICATIONS wasn't granted,
      * but the foreground-service notification and MainActivity's own re-enable
@@ -192,8 +192,8 @@ class WayloGuidanceService : Service() {
         val pi = PendingIntent.getActivity(this, 1, settings, flags)
         val notif = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_dot)
-            .setContentTitle("Waylo is paused for your banking app")
-            .setContentText("Tap to turn Waylo back on when you're done.")
+            .setContentTitle("Guido is paused for your banking app")
+            .setContentText("Tap to turn Guido back on when you're done.")
             .setContentIntent(pi)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

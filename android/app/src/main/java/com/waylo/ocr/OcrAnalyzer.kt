@@ -33,7 +33,7 @@ data class OcrElement(
  */
 object OcrAnalyzer {
 
-    private const val TAG = "Waylo"
+    private const val TAG = "Guido"
 
     /**
      * A single ambiguous token match (score 15) is too weak to trust for
@@ -78,7 +78,7 @@ object OcrAnalyzer {
         AppLanguage.EN -> recognize(recognizer, bitmap)
         AppLanguage.HI -> mergeLines(recognize(recognizer, bitmap), recognize(devanagariRecognizer, bitmap))
         AppLanguage.PA -> {
-            Log.i("WAYLO_LANG", "OCR skipped: no ML Kit recognizer for Gurmukhi (Punjabi)")
+            Log.i("GUIDO_LANG", "OCR skipped: no ML Kit recognizer for Gurmukhi (Punjabi)")
             emptyList()
         }
     }

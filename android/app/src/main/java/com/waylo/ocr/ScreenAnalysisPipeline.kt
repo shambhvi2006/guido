@@ -26,7 +26,7 @@ import kotlin.coroutines.resume
  */
 object ScreenAnalysisPipeline {
 
-    private const val TAG = "Waylo"
+    private const val TAG = "Guido"
 
     data class PipelineResult(
         val x: Int,
@@ -60,9 +60,9 @@ object ScreenAnalysisPipeline {
     ): PipelineResult =
         withContext(Dispatchers.IO) {
             // --- Layer 1: accessibility tree ---
-            Log.e("WAYLO_DOT", "Pipeline layer 1 starting for: $description")
+            Log.e("GUIDO_DOT", "Pipeline layer 1 starting for: $description")
             val match = ElementFinder.findElement(description, targetPackage, alternateLabels, stepIndex)
-            Log.e("WAYLO_DOT", "Layer 1 result: ${match?.score} score, node: ${match?.node?.contentDescription}")
+            Log.e("GUIDO_DOT", "Layer 1 result: ${match?.score} score, node: ${match?.node?.contentDescription}")
             if (match != null && match.isConfident()) {
                 val bounds = ElementFinder.getBoundsOnScreen(match.node)
                 val label = match.node.text?.toString()
@@ -78,19 +78,19 @@ object ScreenAnalysisPipeline {
                     width = bounds.width(),
                     height = bounds.height()
                 )
-                Log.e("WAYLO_DOT", "Final pipeline result: source=${r.source} x=${r.x} y=${r.y}")
+                Log.e("GUIDO_DOT", "Final pipeline result: source=${r.source} x=${r.x} y=${r.y}")
                 return@withContext r
             }
             Log.d(TAG, "Pipeline: Layer 1 insufficient (score=${match?.score ?: 0}), trying OCR.")
 
             // --- Layer 2: screen capture + OCR ---
-            Log.e("WAYLO_DOT", "Pipeline layer 2 starting (OCR)")
+            Log.e("GUIDO_DOT", "Pipeline layer 2 starting (OCR)")
             val bitmap = captureScreenSuspend(context)
             if (bitmap != null) {
                 try {
                     val elements = OcrAnalyzer.analyzeScreen(bitmap)
                     val ocrMatch = OcrAnalyzer.findBestMatch(elements, description, visualDescription, alternateLabels, stepIndex)
-                    Log.e("WAYLO_DOT", "Layer 2 result: ${ocrMatch?.text} at ${ocrMatch?.centerX},${ocrMatch?.centerY}")
+                    Log.e("GUIDO_DOT", "Layer 2 result: ${ocrMatch?.text} at ${ocrMatch?.centerX},${ocrMatch?.centerY}")
                     if (ocrMatch != null) {
                         Log.d(TAG, "Pipeline: Layer 2 (OCR) hit '${ocrMatch.text}'.")
                         val r = PipelineResult(
@@ -100,7 +100,7 @@ object ScreenAnalysisPipeline {
                             confidence = ocrMatch.confidence,
                             label = ocrMatch.text
                         )
-                        Log.e("WAYLO_DOT", "Final pipeline result: source=${r.source} x=${r.x} y=${r.y}")
+                        Log.e("GUIDO_DOT", "Final pipeline result: source=${r.source} x=${r.x} y=${r.y}")
                         return@withContext r
                     }
                 } catch (e: Exception) {
@@ -110,16 +110,16 @@ object ScreenAnalysisPipeline {
                     if (!bitmap.isRecycled) bitmap.recycle()
                 }
             } else {
-                Log.e("WAYLO_DOT", "Layer 2 capture returned null (no screen-capture permission?).")
+                Log.e("GUIDO_DOT", "Layer 2 capture returned null (no screen-capture permission?).")
             }
 
             // --- Layer 3: Gemini Vision ---
             // Implemented, but not invoked from this pipeline. GuidanceEngine calls
             // FallbackHandler.handle() (see FallbackHandler.kt) when this function
             // returns "failed", and that's where the Gemini Vision calls happen.
-            Log.e("WAYLO_DOT", "All layers failed for: $description")
+            Log.e("GUIDO_DOT", "All layers failed for: $description")
             val failed = PipelineResult(0, 0, "failed", 0f, description)
-            Log.e("WAYLO_DOT", "Final pipeline result: source=${failed.source} x=${failed.x} y=${failed.y}")
+            Log.e("GUIDO_DOT", "Final pipeline result: source=${failed.source} x=${failed.x} y=${failed.y}")
             failed
         }
 

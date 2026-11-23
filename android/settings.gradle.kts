@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Waylo"
+rootProject.name = "Guido"
 include(":app")

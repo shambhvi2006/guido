@@ -32,7 +32,7 @@ import kotlin.coroutines.resume
  */
 object FallbackHandler {
 
-    private const val TAG = "WAYLO_DOT"
+    private const val TAG = "GUIDO_DOT"
 
     /** Outcome of the fallback chain. */
     sealed class FallbackResult {

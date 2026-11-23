@@ -54,7 +54,7 @@ data class Plan(
 @Keep
 object PlanParser {
 
-    private const val TAG = "WAYLO_DOT"
+    private const val TAG = "GUIDO_DOT"
 
     /**
      * Parse the full `/plan` response body. Returns null only if the JSON

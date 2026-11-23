@@ -73,7 +73,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
-            android:taskAffinity="com.waylo.hybrid.help"
+            android:taskAffinity="com.guido.app.help"
             android:theme="@style/Theme.Waylo.HelpPanel"
             android:windowSoftInputMode="adjustResize" />
 

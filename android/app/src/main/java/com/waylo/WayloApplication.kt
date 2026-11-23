@@ -40,22 +40,22 @@ class WayloApplication : Application() {
     private fun initFirebase() {
         AiRouter.init(this)
         if (!BuildConfig.FIREBASE_CONFIGURED) {
-            Log.w("WAYLO_APPCHECK", "No google-services.json in this build — Firebase/App Check not initialised.")
+            Log.w("GUIDO_APPCHECK", "No google-services.json in this build — Firebase/App Check not initialised.")
             return
         }
         try {
             Firebase.initialize(context = this)
             Firebase.appCheck.installAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance())
             Log.i(
-                "WAYLO_APPCHECK",
+                "GUIDO_APPCHECK",
                 "Debug App Check provider installed. Copy the debug token from the logcat line tagged " +
                     "'DebugAppCheckProvider' and add it in Firebase console > App Check > Manage debug tokens."
             )
             Firebase.appCheck.getAppCheckToken(false)
-                .addOnSuccessListener { Log.i("WAYLO_APPCHECK", "App Check token OK (expires ${it.expireTimeMillis})") }
-                .addOnFailureListener { Log.w("WAYLO_APPCHECK", "App Check token FAILED: ${it.message} — is the debug token registered?") }
+                .addOnSuccessListener { Log.i("GUIDO_APPCHECK", "App Check token OK (expires ${it.expireTimeMillis})") }
+                .addOnFailureListener { Log.w("GUIDO_APPCHECK", "App Check token FAILED: ${it.message} — is the debug token registered?") }
         } catch (e: Exception) {
-            Log.e("WAYLO_APPCHECK", "Firebase init failed: ${e.message}", e)
+            Log.e("GUIDO_APPCHECK", "Firebase init failed: ${e.message}", e)
         }
     }
 

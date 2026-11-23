@@ -21,7 +21,7 @@ object GeminiClient {
     suspend fun getPlan(task: String, screenText: String, language: AppLanguage, appPackage: String? = null): Plan {
         val result = AiRouter.plan(task, screenText, language)
         lastSource = result.source
-        Log.i("WAYLO_DOT", "GeminiClient.getPlan source=${result.source} steps=${result.value?.size}")
+        Log.i("GUIDO_DOT", "GeminiClient.getPlan source=${result.source} steps=${result.value?.size}")
         return when {
             result.source == AiSource.NOT_CONFIGURED ->
                 Plan(null, null, emptyList(), error = NOT_CONFIGURED, errorDetail = result.error)

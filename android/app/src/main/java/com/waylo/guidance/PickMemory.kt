@@ -42,7 +42,7 @@ class PickMemory(private val store: Store) {
     }
 
     companion object {
-        private const val TAG = "WAYLO_DOT"
+        private const val TAG = "GUIDO_DOT"
         private const val PREFS = "waylo_pick_memory"
         private const val KEY = "picks"
 

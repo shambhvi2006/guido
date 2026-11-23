@@ -73,7 +73,7 @@ class PlanCache(private val file: File, private val maxEntries: Int = MAX_ENTRIE
     }
 
     companion object {
-        const val TAG = "WAYLO_CACHE"
+        const val TAG = "GUIDO_CACHE"
         const val MAX_ENTRIES = 200
 
         @Volatile private var shared: PlanCache? = null

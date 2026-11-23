@@ -36,7 +36,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 object GuidanceEngine {
 
-    private const val TAG = "WAYLO_DOT"
+    private const val TAG = "GUIDO_DOT"
 
     /** Kept to honour the PRD contract (`GuidanceEngine.instance`). Self-reference. */
     var instance: GuidanceEngine? = this
@@ -1048,7 +1048,7 @@ object GuidanceEngine {
      * findDescription/visualDescription/the element's own label, which
      * *could* differ from the instruction; once forced to instruction-only,
      * repeating it here can never add information). Removed entirely rather
-     * than kept as a no-op repeat — see WAYLO_SPEECH_MIC_FIX.md. Never a
+     * than kept as a no-op repeat — see GUIDO_SPEECH_MIC_FIX.md. Never a
      * "the dot" reference — that narration was permanently removed. Total
      * speech per step: the instruction once, at most one gentle idle nudge
      * ([schedulePatienceCheck]), and the fallbackHint if truly stuck
@@ -1351,7 +1351,7 @@ object GuidanceEngine {
      * — matcher-only data, never meant for a human ear (`findDescription` in
      * particular is often a long, hedge-y search phrase full of
      * "or"/"maybe"/alternate-wording, written for `ElementFinder`/OCR
-     * scoring, not speech). See `WAYLO_SPEECH_MIC_FIX.md` for the full root
+     * scoring, not speech). See `GUIDO_SPEECH_MIC_FIX.md` for the full root
      * cause. [targetDescriptionMessage] is the one place that decides what
      * text this speaks — kept as a separate, pure, unit-tested function
      * specifically so "always instruction, never findDescription" has a

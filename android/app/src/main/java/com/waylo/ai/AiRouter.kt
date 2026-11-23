@@ -32,12 +32,12 @@ import kotlinx.coroutines.withContext
  * If the hybrid call throws (e.g. on-device blocked in the background and the
  * SDK doesn't fall back by itself), we retry once with a cloud-only model.
  *
- * Every call is logged with tag `WAYLO_AI`: function, source, latency, error.
+ * Every call is logged with tag `GUIDO_AI`: function, source, latency, error.
  */
 @OptIn(PublicPreviewAPI::class)
 object AiRouter {
 
-    private const val TAG = "WAYLO_AI"
+    private const val TAG = "GUIDO_AI"
 
     /**
      * Inference mode for the main model. Easy to change after the on-device

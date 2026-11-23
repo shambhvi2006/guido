@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 class HelpPanelActivity : AppCompatActivity() {
 
     companion object {
-        private const val TAG = "WAYLO_AI"
+        private const val TAG = "GUIDO_AI"
         const val EXTRA_SCREEN_TEXT = "screen_text"
         const val EXTRA_APP_PACKAGE = "app_package"
         const val EXTRA_TASK = "task"

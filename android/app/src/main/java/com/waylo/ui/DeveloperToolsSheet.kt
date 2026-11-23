@@ -67,7 +67,7 @@ class DeveloperToolsSheet : BottomSheetDialogFragment() {
                 Toast.makeText(requireContext(), R.string.tts_unavailable, Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
-            WayloGuidanceService.instance?.speaker?.speak("Hello, I am Waylo")
+            WayloGuidanceService.instance?.speaker?.speak("Hello, I am Guido")
                 ?: Toast.makeText(requireContext(), "Service not running", Toast.LENGTH_SHORT).show()
         }
 

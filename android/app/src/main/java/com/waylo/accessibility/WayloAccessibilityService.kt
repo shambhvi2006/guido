@@ -22,7 +22,7 @@ import com.waylo.correction.CorrectionFlow
 class WayloAccessibilityService : AccessibilityService() {
 
     companion object {
-        private const val TAG = "Waylo"
+        private const val TAG = "Guido"
 
         /** Live reference to the connected service, or null if not enabled. */
         @Volatile

@@ -29,7 +29,7 @@ import com.waylo.service.WayloGuidanceService
  */
 object FinancialAppGuard {
 
-    private const val TAG = "WAYLO_DOT"
+    private const val TAG = "GUIDO_DOT"
 
     /** Known Indian financial/banking/payment app packages. */
     val FINANCIAL_PACKAGES = setOf(
@@ -53,7 +53,7 @@ object FinancialAppGuard {
     )
 
     private const val WARNING_MESSAGE =
-        "I'm turning myself off so your banking app works safely. When you're done, open Waylo and turn me back on."
+        "I'm turning myself off so your banking app works safely. When you're done, open Guido and turn me back on."
 
     /** After a re-enable, don't immediately turn off again if a banking-app event fires within this window (prevents an off/on loop). */
     private const val REDISABLE_COOLDOWN_MS = 15000L

@@ -18,7 +18,7 @@ import java.util.UUID
 class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
 
     companion object {
-        private const val TAG = "Waylo"
+        private const val TAG = "Guido"
 
         /**
          * Returns true if at least one TTS engine is installed on the device.
@@ -36,7 +36,7 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
 
     /**
      * Use the user's chosen language (en-IN / hi-IN / pa-IN). If the phone's
-     * TTS engine doesn't have it, fall back to English and log WAYLO_LANG.
+     * TTS engine doesn't have it, fall back to English and log GUIDO_LANG.
      */
     private fun applyLanguage() {
         val lang = AppLanguage.current(context)
@@ -44,10 +44,10 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
         appliedLanguage = lang
         val result = tts?.setLanguage(lang.locale)
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-            Log.w("WAYLO_LANG", "TTS has no ${lang.tag} (result=$result) — falling back to English")
+            Log.w("GUIDO_LANG", "TTS has no ${lang.tag} (result=$result) — falling back to English")
             tts?.setLanguage(Locale("en", "IN"))
         } else {
-            Log.i("WAYLO_LANG", "TTS language set to ${lang.tag}")
+            Log.i("GUIDO_LANG", "TTS language set to ${lang.tag}")
         }
     }
     private var isReady = false
@@ -76,13 +76,13 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
      * anything already speaking to finish (e.g. a short follow-up prompt).
      */
     fun speak(text: String) {
-        Log.e("WAYLO_DOT", "Speaker.speak (flush): \"$text\"")
+        Log.e("GUIDO_DOT", "Speaker.speak (flush): \"$text\"")
         if (isReady) speakNow(text) else pendingQueue.add(text)
     }
 
     /** Add [text] to the end of the speech queue (or pending queue if not ready). */
     fun speakQueued(text: String) {
-        Log.e("WAYLO_DOT", "Speaker.speakQueued: \"$text\"")
+        Log.e("GUIDO_DOT", "Speaker.speakQueued: \"$text\"")
         if (isReady) {
             applyLanguage()
             tts?.speak(text, TextToSpeech.QUEUE_ADD, null, UUID.randomUUID().toString())
