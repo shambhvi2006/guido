@@ -197,7 +197,7 @@ object OverlayManager {
      * scrolled past the left edge, which yields a negative `bounds.centerX()`
      * (the observed `DOT_PLACED ... x=-394` bug) — can never place the dot
      * off-screen. Applied at this single choke point so it protects every
-     * coordinate source uniformly (tree / OCR / YOLO / vision). Emits
+     * coordinate source uniformly (tree / OCR / vision). Emits
      * DOT_CLAMPED only when it actually moves the point, so a normal on-screen
      * placement stays silent.
      */

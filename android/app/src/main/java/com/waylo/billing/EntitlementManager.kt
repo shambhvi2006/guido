@@ -1,6 +1,7 @@
 package com.waylo.billing
 
 import android.content.Context
+import com.waylo.BuildConfig
 
 /**
  * Freemium gate: the first [FREE_LIMIT] guidance tasks are free, after which the
@@ -27,14 +28,19 @@ object EntitlementManager {
 
     fun freeTasksUsed(context: Context): Int = prefs(context).getInt(KEY_USED, 0)
 
-    fun isPro(context: Context): Boolean = prefs(context).getBoolean(KEY_PRO, false)
+    fun isPro(context: Context): Boolean =
+        !BuildConfig.PAYWALL_ENABLED || prefs(context).getBoolean(KEY_PRO, false)
 
     fun freeTasksRemaining(context: Context): Int =
         (FREE_LIMIT - freeTasksUsed(context)).coerceAtLeast(0)
 
-    /** True while the user may start another task (still within the free allowance, or Pro). */
+    /**
+     * True while the user may start another task. Waylo Hybrid is free to use
+     * (hackathon rule), so with [BuildConfig.PAYWALL_ENABLED] = false this is
+     * always true.
+     */
     fun canStartTask(context: Context): Boolean =
-        isPro(context) || freeTasksUsed(context) < FREE_LIMIT
+        !BuildConfig.PAYWALL_ENABLED || isPro(context) || freeTasksUsed(context) < FREE_LIMIT
 
     /** Count a task against the free allowance. No-op for Pro users. */
     fun recordTaskStarted(context: Context) {

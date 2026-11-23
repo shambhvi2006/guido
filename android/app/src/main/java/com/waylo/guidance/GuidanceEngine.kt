@@ -207,7 +207,7 @@ object GuidanceEngine {
      * [looksLikeImageOnlyTarget] flags — image-only elements (e.g. a round
      * profile picture) routinely carry no text/contentDescription at all, so
      * the tree/OCR layers can never confidently find them and waiting the
-     * full 30s before trying partial-match/YOLO/vision just delays the
+     * full 30s before trying partial-match/vision just delays the
      * layers actually capable of finding them.
      */
     private const val IMAGE_ONLY_LOCATE_TIMEOUT_MS = 6_000L
@@ -370,7 +370,9 @@ object GuidanceEngine {
 
         scope.launch {
             try {
-                val plan = GeminiClient.getPlan(task) // calls backend /plan
+                val service = WayloGuidanceService.instance
+                val language = service?.let { com.waylo.i18n.AppLanguage.current(it) } ?: com.waylo.i18n.AppLanguage.EN
+                val plan = GeminiClient.getPlan(task, currentScreenText(), language, getLastKnownForegroundPackage())
                 Log.e(TAG, "Backend returned ${plan.steps.size} steps, appPackage=${plan.appPackage}")
                 if (plan.steps.isEmpty()) {
                     // Full technical detail to Logcat; only a short, elderly-friendly
@@ -402,6 +404,9 @@ object GuidanceEngine {
      * it's already been logged to Logcat by the caller.
      */
     private fun friendlyErrorMessage(plan: Plan): String {
+        if (plan.error == GeminiClient.NOT_CONFIGURED) {
+            return "AI help isn't set up yet."
+        }
         if (plan.error == GeminiClient.NETWORK_ERROR) {
             return "Please check your internet connection and try again."
         }
@@ -626,7 +631,7 @@ object GuidanceEngine {
     ) {
         // Image-only targets (e.g. a round profile picture) routinely carry
         // no text/contentDescription the tree/OCR layers can match at all —
-        // waiting the full patient window before trying partial-match/YOLO/
+        // waiting the full patient window before trying partial-match/
         // vision just delays the layers actually capable of finding them.
         val timeoutMs = if (looksLikeImageOnlyTarget(step)) IMAGE_ONLY_LOCATE_TIMEOUT_MS else LOCATE_TIMEOUT_MS
         // Anchored to stepShownAt (when this step first began), NOT to
@@ -637,7 +642,7 @@ object GuidanceEngine {
         // reset this way (a borderline on-device match found, then
         // invalidated a few seconds later, repeatedly) never actually
         // reached its deadline across 3 separate captures — partial-match/
-        // vision/YOLO were never once exercised as a result. Only the
+        // vision were never once exercised as a result. Only the
         // "opened a fresh patient window after a full escalation attempt"
         // reset below anchors to "now", since that's a genuinely new window
         // after already trying everything once.
@@ -1046,7 +1051,7 @@ object GuidanceEngine {
      * floor we keep the step live (the instruction and the Next button still
      * work) but draw NO box, since a box on the wrong element is worse than
      * none. Real placements score well above this (70–185). Applies only to
-     * tree sources; OCR/YOLO/vision carry their own calibrated gates.
+     * tree sources; OCR/vision carry their own calibrated gates.
      */
     private const val DRAW_MIN_TREE_SCORE = 60f
 
@@ -1073,11 +1078,11 @@ object GuidanceEngine {
         val sourceLayer = when (result.source) {
             "accessibility", "home-screen", "partial-match" -> "TREE"
             "ocr" -> "OCR"
-            // FallbackHandler tags any Found() from its OCR/YOLO retry chain
+            // FallbackHandler tags any Found() from its OCR retry chain
             // as "vision" regardless of which of those two actually hit —
             // Gemini Vision LOCATE itself never reaches here (it only ever
             // returns Described, see VISION_CALL for the real sub-layer).
-            "vision" -> "YOLO_OR_OCR_RETRY"
+            "vision" -> "OCR_RETRY"
             else -> result.source.uppercase()
         }
         WayloVerify.d("DOT_PLACED | stepIndex=$index | x=${result.x} | y=${result.y} | sourceLayer=$sourceLayer | score=${result.confidence} | drawn=$drawBox"
@@ -1250,7 +1255,7 @@ object GuidanceEngine {
     /**
      * Layer 3 recovery: when the on-device pipeline can't find the target after
      * a full patient window, call the Gemini Vision fallback chain (also tries
-     * OCR/YOLO again first). OCR/YOLO hits (real scores) place the dot;
+     * OCR again first). OCR hits (real scores) place the dot;
      * Gemini Vision LOCATE never does (see [FallbackHandler.FallbackResult.Described])
      * — it only supplies a better description to speak while the caller keeps
      * re-scanning on-device. NewSteps splices recovery steps in and restarts;
@@ -1932,7 +1937,7 @@ object GuidanceEngine {
      * Whether [step]'s target is likely an image-only element (e.g. a round
      * profile picture) with no text/contentDescription for the tree/OCR
      * layers to ever match confidently — used to shrink the patient window
-     * before escalating to partial-match/YOLO/vision (see
+     * before escalating to partial-match/vision (see
      * [IMAGE_ONLY_LOCATE_TIMEOUT_MS]) rather than waiting the full
      * [LOCATE_TIMEOUT_MS]. `internal` for the same unit-testability reason as
      * [impliedScrollDirection].
@@ -2173,6 +2178,22 @@ object GuidanceEngine {
 
     /** Best-effort "what's actually foreground right now", for correction-flow/failure-report payloads. */
     fun getLastKnownForegroundPackage(): String? = lastKnownForegroundPackage
+
+    /**
+     * Compact, numbered list of the labels visible on screen right now (from
+     * the accessibility tree), for AI prompts. Must be read BEFORE the help
+     * panel opens, otherwise it describes Waylo's own panel.
+     */
+    fun currentScreenText(): String {
+        val nodes = WayloAccessibilityService.instance?.getAllNodes() ?: return ""
+        val labels = nodes.filter { it.isVisibleToUser && it.packageName?.toString() != com.waylo.BuildConfig.APPLICATION_ID }
+            .mapNotNull { n ->
+                val text = n.text?.toString()?.takeIf { it.isNotBlank() }
+                    ?: n.contentDescription?.toString()?.takeIf { it.isNotBlank() }
+                text
+            }
+        return com.waylo.ai.AiPrompts.compactScreen(labels)
+    }
 
     /** The task/plan's own target app package (enriched /plan response), for correction-flow/failure-report payloads. */
     fun getCurrentAppPackage(): String? = currentAppPackage

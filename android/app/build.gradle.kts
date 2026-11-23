@@ -27,11 +27,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Opt-in: log successful YOLO detections to the backend as training
-        // pairs too, not just misses — see YoloDetectionClient/FallbackHandler
-        // and the backend's /failure `source=auto_success` path. Off by
-        // default since it POSTs on every YOLO hit, not just failures.
-        buildConfigField("boolean", "LOG_YOLO_SUCCESSES", "false")
+        // Waylo Hybrid is free to use (hackathon rule): the ₹99 paywall is off.
+        buildConfigField("boolean", "PAYWALL_ENABLED", "false")
     }
 
     signingConfigs {
@@ -100,13 +97,6 @@ dependencies {
 
     // ML Kit on-device text recognition (OCR fallback - Layer 2)
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
-
-    // Retrofit for backend calls
-    implementation("com.squareup.retrofit2:retrofit:2.9.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
-
-    // OkHttp (explicit 4.x for the Kotlin request/media-type extensions used by GeminiClient)
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // Kotlin Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")

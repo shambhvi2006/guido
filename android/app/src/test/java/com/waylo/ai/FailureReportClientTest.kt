@@ -57,39 +57,4 @@ class FailureReportClientTest {
         assertTrue(json.has("contentDescription"))
         assertFalse(json.has("viewId"))
     }
-
-    @Test
-    fun `ChosenBox serializes all fields with the names the backend expects`() {
-        val box = FailureReportClient.ChosenBox(
-            centerX = 215,
-            centerY = 192,
-            confidence = 0.87f,
-            source = "omni",
-            axClass = "icon"
-        )
-
-        val json = with(FailureReportClient) { box.toJson() }
-
-        assertEquals(215, json.getInt("centerX"))
-        assertEquals(192, json.getInt("centerY"))
-        assertEquals(0.87, json.getDouble("confidence"), 0.001)
-        assertEquals("omni", json.getString("source"))
-        assertEquals("icon", json.getString("ax_class"))
-    }
-
-    @Test
-    fun `ChosenBox omits absent source and ax_class`() {
-        val box = FailureReportClient.ChosenBox(
-            centerX = 1,
-            centerY = 2,
-            confidence = 0.6f,
-            source = null,
-            axClass = null
-        )
-
-        val json = with(FailureReportClient) { box.toJson() }
-
-        assertFalse(json.has("source"))
-        assertFalse(json.has("ax_class"))
-    }
 }

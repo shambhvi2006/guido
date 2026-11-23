@@ -109,10 +109,10 @@ class DeveloperToolsSheet : BottomSheetDialogFragment() {
     private fun testBackend() {
         lifecycleScope.launch {
             try {
-                val plan = GeminiClient.getPlan("open YouTube")
+                val plan = GeminiClient.getPlan("open YouTube", "", com.waylo.i18n.AppLanguage.current(requireContext()))
                 Toast.makeText(
                     requireContext(),
-                    "Backend OK: ${plan.steps.size} steps returned (appPackage=${plan.appPackage})",
+                    "AI: ${plan.steps.size} steps, source=${GeminiClient.lastSource}, error=${plan.error}",
                     Toast.LENGTH_LONG
                 ).show()
             } catch (e: Exception) {

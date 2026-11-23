@@ -10,7 +10,7 @@ import org.junit.Test
  * target is likely an image-only element (e.g. a round profile picture)
  * with no text/contentDescription the tree/OCR layers can ever confidently
  * match — such steps get a much shorter patient window before escalating to
- * partial-match/YOLO/vision instead of waiting the full 30s timeout.
+ * partial-match/vision instead of waiting the full 30s timeout.
  */
 class GuidanceEngineImageOnlyDetectionTest {
 
