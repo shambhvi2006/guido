@@ -1,5 +1,6 @@
 package com.waylo.correction
 
+import com.waylo.R
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
@@ -82,7 +83,7 @@ object CorrectionFlow {
         }
         state = State.LISTENING
         pendingCorrectionText = null
-        WayloGuidanceService.instance?.speaker?.speak("What went wrong?")
+        WayloGuidanceService.instance?.speaker?.speak(com.waylo.i18n.AppLanguage.string(context, R.string.g_what_went_wrong))
         scope.launch {
             delay(LISTEN_START_DELAY_MS)
             if (state == State.LISTENING) startListening(context)

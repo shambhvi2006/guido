@@ -131,4 +131,32 @@
     <string name="rs_step3">3. Come back and turn on Guido in Accessibility.</string>
     <string name="rs_step3_button">Open Accessibility</string>
     <string name="rs_link">Can\'t turn it on? Tap here</string>
+
+    <!-- Guidance engine phrases (session 2) -->
+    <string name="g_finding_steps">Got it. Finding the steps for you.</string>
+    <string name="g_ai_not_setup">AI help isn\'t set up yet.</string>
+    <string name="g_check_internet">Please check your internet connection and try again.</string>
+    <string name="g_busy">The service is busy right now. Please try again in a few minutes.</string>
+    <string name="g_something_wrong">Sorry, something went wrong. Please try again.</string>
+    <string name="g_see_already">I can see %1$s already — let\'s go there.</string>
+    <string name="g_please_open">Please open %1$s.</string>
+    <string name="g_type_in_search">Now type %1$s in the search bar at the top, then tap it.</string>
+    <string name="g_swipe_up">Swipe up from the bottom of the screen to see all your apps.</string>
+    <string name="g_swipe_left">That didn\'t open your apps. Try swiping left across the screen instead.</string>
+    <string name="g_swipe_right">Still not there? Try swiping right across the screen instead.</string>
+    <string name="g_please_open_phone">Please open %1$s on your phone.</string>
+    <string name="g_app_open_press_next">%1$s is open. Now press the red Next button to continue.</string>
+    <string name="g_the_app">the app</string>
+    <string name="g_next_button_hint">You can press the red Next button on the right side to move to the next step.</string>
+    <string name="g_all_done">All done! Task complete.</string>
+    <string name="g_look_screen">Let me look at your screen…</string>
+    <string name="g_checking_screen">One moment, checking your screen…</string>
+    <string name="g_unexpected">I see something unexpected. Let me figure out what to do…</string>
+    <string name="g_what_went_wrong">What went wrong?</string>
+    <string name="notif_paused_title">Guido is paused for your banking app</string>
+    <string name="notif_paused_text">Tap to turn Guido back on when you\'re done.</string>
+    <string name="m_no_voice">Voice input isn\'t available on this phone.</string>
+    <string name="m_describe_task">Please say or type what you want to do.</string>
+    <string name="m_allow_screen">Allow screen access to continue.</string>
+    <string name="m_starting">Starting: %1$s</string>
 </resources>

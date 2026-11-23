@@ -84,7 +84,7 @@ class MainActivity : AppCompatActivity() {
         try {
             speechRecognitionLauncher.launch(MicHandler.buildRecognizerIntent(this))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(this, "Voice input isn't available on this device", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.m_no_voice), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -180,7 +180,7 @@ class MainActivity : AppCompatActivity() {
     private fun onStartGuidanceClicked() {
         val task = binding.editTask.text.toString().trim()
         if (task.isEmpty()) {
-            Toast.makeText(this, "Please describe what you want to do", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.m_describe_task), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -226,7 +226,7 @@ class MainActivity : AppCompatActivity() {
         // dismissed when we minimize to home and OCR/vision can never run.
         if (!ScreenCaptureManager.hasPermission()) {
             pendingTask = task
-            Toast.makeText(this, "Allow screen access to continue", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.m_allow_screen), Toast.LENGTH_SHORT).show()
             ScreenCaptureManager.requestPermission(this)
             return
         }
@@ -249,7 +249,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
         startGuidanceService()
-        Toast.makeText(this, "Starting guidance for: $task", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.m_starting, task), Toast.LENGTH_SHORT).show()
         RecentTasksStore.addRecent(this, task)
         // Waylo Hybrid: the AI call happens in the help panel, while Waylo is
         // still the foreground app (required for on-device Gemini Nano). The

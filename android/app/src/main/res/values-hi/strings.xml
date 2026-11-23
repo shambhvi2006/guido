@@ -83,4 +83,32 @@
     <string name="rs_step3">3. वापस आएँ और Accessibility में गाइडो चालू करें।</string>
     <string name="rs_step3_button">Accessibility खोलें</string>
     <string name="rs_link">चालू नहीं हो रहा? यहाँ दबाएँ</string>
+
+    <!-- Guidance engine phrases (session 2) — MACHINE-WRITTEN, needs native review -->
+    <string name="g_finding_steps">ठीक है। मैं आपके लिए कदम ढूँढ रहा हूँ।</string>
+    <string name="g_ai_not_setup">AI मदद अभी चालू नहीं है।</string>
+    <string name="g_check_internet">कृपया अपना इंटरनेट देखें और फिर से कोशिश करें।</string>
+    <string name="g_busy">अभी सेवा व्यस्त है। कृपया कुछ मिनट बाद फिर कोशिश करें।</string>
+    <string name="g_something_wrong">माफ़ कीजिए, कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।</string>
+    <string name="g_see_already">मुझे %1$s पहले से दिख रहा है — चलिए वहीं चलते हैं।</string>
+    <string name="g_please_open">कृपया %1$s खोलें।</string>
+    <string name="g_type_in_search">अब ऊपर सर्च बार में %1$s लिखें, फिर उस पर दबाएँ।</string>
+    <string name="g_swipe_up">सभी ऐप देखने के लिए स्क्रीन के नीचे से ऊपर की ओर उँगली सरकाएँ।</string>
+    <string name="g_swipe_left">ऐप नहीं खुले। अब स्क्रीन पर बाईं ओर उँगली सरकाकर देखें।</string>
+    <string name="g_swipe_right">अब भी नहीं? स्क्रीन पर दाईं ओर उँगली सरकाकर देखें।</string>
+    <string name="g_please_open_phone">कृपया अपने फ़ोन पर %1$s खोलें।</string>
+    <string name="g_app_open_press_next">%1$s खुल गया है। आगे बढ़ने के लिए लाल Next बटन दबाएँ।</string>
+    <string name="g_the_app">ऐप</string>
+    <string name="g_next_button_hint">अगले कदम पर जाने के लिए आप दाईं ओर का लाल Next बटन दबा सकते हैं।</string>
+    <string name="g_all_done">हो गया! काम पूरा हुआ।</string>
+    <string name="g_look_screen">मुझे आपकी स्क्रीन देखने दीजिए…</string>
+    <string name="g_checking_screen">एक पल, मैं आपकी स्क्रीन देख रहा हूँ…</string>
+    <string name="g_unexpected">कुछ अलग दिख रहा है। मैं देखता हूँ क्या करना है…</string>
+    <string name="g_what_went_wrong">क्या गड़बड़ हुई?</string>
+    <string name="notif_paused_title">आपके बैंक ऐप के लिए गाइडो रुका हुआ है</string>
+    <string name="notif_paused_text">काम पूरा होने पर गाइडो को फिर चालू करने के लिए दबाएँ।</string>
+    <string name="m_no_voice">इस फ़ोन पर बोलकर लिखना उपलब्ध नहीं है।</string>
+    <string name="m_describe_task">कृपया बोलें या लिखें कि आप क्या करना चाहते हैं।</string>
+    <string name="m_allow_screen">आगे बढ़ने के लिए स्क्रीन देखने की अनुमति दें।</string>
+    <string name="m_starting">शुरू कर रहे हैं: %1$s</string>
 </resources>

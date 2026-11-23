@@ -91,7 +91,7 @@ object AmbiguityFlow {
         active = Active(index, step, appPackage, bounds, centers)
         OverlayManager.hideDot()
         OverlayManager.showNumberedCircles(centers)
-        WayloGuidanceService.instance?.speaker?.speak(context.getString(R.string.which_one_prompt))
+        WayloGuidanceService.instance?.speaker?.speak(com.waylo.i18n.AppLanguage.string(context, R.string.which_one_prompt))
         Log.i(TAG, "AmbiguityFlow: asking user to pick among ${centers.size}")
         handler.removeCallbacks(aiHelp)
         handler.postDelayed(aiHelp, AI_HELP_DELAY_MS)

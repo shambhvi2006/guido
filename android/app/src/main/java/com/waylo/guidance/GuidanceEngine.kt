@@ -1,5 +1,7 @@
 package com.waylo.guidance
 
+import com.waylo.R
+
 import com.waylo.diagnostics.RunReport
 import com.waylo.diagnostics.WayloVerify
 
@@ -35,6 +37,14 @@ import kotlinx.coroutines.withTimeoutOrNull
  * the Waylo app.
  */
 object GuidanceEngine {
+
+    /**
+     * A user-facing phrase in the chosen [com.waylo.i18n.AppLanguage]. Empty
+     * when the service isn't running (nothing could speak it anyway).
+     */
+    private fun t(id: Int, vararg args: Any): String =
+        WayloGuidanceService.instance?.let { com.waylo.i18n.AppLanguage.string(it, id, *args) } ?: ""
+
 
     private const val TAG = "GUIDO_DOT"
 
@@ -366,7 +376,7 @@ object GuidanceEngine {
         lastAdvanceAt = 0L
         currentStepPhase = null
         Log.e(TAG, "GuidanceEngine.start: calling backend for task: $task")
-        WayloGuidanceService.instance?.speaker?.speak("Got it. Finding the steps for you.")
+        WayloGuidanceService.instance?.speaker?.speak(t(R.string.g_finding_steps))
 
         scope.launch {
             try {
@@ -391,7 +401,7 @@ object GuidanceEngine {
             } catch (e: Exception) {
                 Log.e(TAG, "Backend call failed: ${e.message}", e)
                 withContext(Dispatchers.Main) {
-                    reportError("Please check your internet connection and try again.")
+                    reportError(t(R.string.g_check_internet))
                     isRunning = false
                 }
             }
@@ -405,18 +415,18 @@ object GuidanceEngine {
      */
     private fun friendlyErrorMessage(plan: Plan): String {
         if (plan.error == GeminiClient.NOT_CONFIGURED) {
-            return "AI help isn't set up yet."
+            return t(R.string.g_ai_not_setup)
         }
         if (plan.error == GeminiClient.NETWORK_ERROR) {
-            return "Please check your internet connection and try again."
+            return t(R.string.g_check_internet)
         }
         val text = "${plan.error.orEmpty()} ${plan.errorDetail.orEmpty()}".lowercase()
         val isBusy = listOf("token", "quota", "rate limit", "busy", "too many", "429", "503")
             .any { text.contains(it) }
         return if (isBusy) {
-            "The service is busy right now. Please try again in a few minutes."
+            t(R.string.g_busy)
         } else {
-            "Sorry, something went wrong. Please try again."
+            t(R.string.g_something_wrong)
         }
     }
 
@@ -847,7 +857,7 @@ object GuidanceEngine {
             WayloVerify.d("LOOKAHEAD_SKIP | fromStep=$index | toStep=$targetIndex | matchScore=${match.score} | confirmedScans=2"
             )
             val label = visibleLabelFor(match, targetStep.findDescription)
-            WayloGuidanceService.instance?.speaker?.speak("I can see $label already — let's go there.")
+            WayloGuidanceService.instance?.speaker?.speak(t(R.string.g_see_already, label))
             val myGeneration = taskGeneration
             scope.launch {
                 delay(ANNOUNCEMENT_SETTLE_MS)
@@ -1458,7 +1468,7 @@ object GuidanceEngine {
                 speakAppOpenEscalation(index)
                 return
             }
-            WayloGuidanceService.instance?.speaker?.speak("Please open $appName.")
+            WayloGuidanceService.instance?.speaker?.speak(t(R.string.g_please_open, appName))
             WayloVerify.d("SPOKE_DESCRIPTION | stepIndex=$index | whichFieldUsed=appName | screenRegionUsed=false | fallbackHintUsed=false | verb=PleaseOpen | queued=false"
             )
         } else {
@@ -1505,19 +1515,19 @@ object GuidanceEngine {
      */
     private fun speakAppOpenEscalation(index: Int) {
         val speaker = WayloGuidanceService.instance?.speaker ?: return
-        val appName = currentAppName ?: "the app"
+        val appName = currentAppName ?: t(R.string.g_the_app)
 
         if (isAppDrawerLikelyOpen()) {
-            speaker.speak("Now type $appName in the search bar at the top, then tap it.")
+            speaker.speak(t(R.string.g_type_in_search, appName))
             WayloVerify.d("APP_OPEN_ESCALATION | stepIndex=$index | level=$appOpenEscalationLevel | drawerOpen=true | action=search_prompt")
             return
         }
 
         val phrase = when (appOpenEscalationLevel) {
-            0 -> "Swipe up from the bottom of the screen to see all your apps."
-            1 -> "That didn't open your apps. Try swiping left across the screen instead."
-            2 -> "Still not there? Try swiping right across the screen instead."
-            else -> "Please open $appName on your phone."
+            0 -> t(R.string.g_swipe_up)
+            1 -> t(R.string.g_swipe_left)
+            2 -> t(R.string.g_swipe_right)
+            else -> t(R.string.g_please_open_phone, appName)
         }
         speaker.speak(phrase)
         WayloVerify.d("APP_OPEN_ESCALATION | stepIndex=$index | level=$appOpenEscalationLevel | drawerOpen=false | action=gesture")
@@ -1617,8 +1627,8 @@ object GuidanceEngine {
     private fun promptPressNextAfterOpenOnce() {
         if (appOpenNextPromptSpoken) return
         appOpenNextPromptSpoken = true
-        val appName = currentAppName ?: "The app"
-        WayloGuidanceService.instance?.speaker?.speak("$appName is open. Now press the red Next button to continue.")
+        val appName = currentAppName ?: t(R.string.g_the_app)
+        WayloGuidanceService.instance?.speaker?.speak(t(R.string.g_app_open_press_next, appName))
     }
 
     /**
@@ -1904,7 +1914,7 @@ object GuidanceEngine {
         if (announcedNextButton) return
         announcedNextButton = true
         WayloGuidanceService.instance?.speaker?.speakQueued(
-            "You can press the red Next button on the right side to move to the next step."
+            t(R.string.g_next_button_hint)
         )
     }
 
@@ -2177,7 +2187,7 @@ object GuidanceEngine {
         OverlayManager.setMicButtonSuppressed(false)
         OverlayManager.hideNextButton()
         AmbiguityFlow.reset()
-        WayloGuidanceService.instance?.speaker?.speak("All done! Task complete.")
+        WayloGuidanceService.instance?.speaker?.speak(t(R.string.g_all_done))
         // Waylo Hybrid: remember plans that worked (on-device only).
         // TODO(firestore): optionally share successful plans across users.
         val key = planCacheKey

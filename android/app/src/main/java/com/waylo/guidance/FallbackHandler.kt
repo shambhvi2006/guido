@@ -1,5 +1,6 @@
 package com.waylo.guidance
 
+import com.waylo.R
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
@@ -56,8 +57,9 @@ object FallbackHandler {
         data class Failed(val reason: String) : FallbackResult()
     }
 
-    private fun speak(text: String) {
-        WayloGuidanceService.instance?.speaker?.speak(text)
+    private fun speak(id: Int) {
+        val service = WayloGuidanceService.instance ?: return
+        service.speaker.speak(AppLanguage.string(service, id))
     }
 
     /**
@@ -87,7 +89,7 @@ object FallbackHandler {
         Log.d(TAG, "Fallback triggered for step $stepIndex: $findDesc")
 
         // ── Layer 2: ML Kit OCR ───────────────────────────────────────────
-        speak("Let me look at your screen...")
+        speak(R.string.g_look_screen)
         val bitmap = captureBitmap(context)
         if (bitmap != null) {
             try {
@@ -110,7 +112,7 @@ object FallbackHandler {
         // (Layer 2b, the paid YOLO detector on EC2, was removed in Waylo Hybrid.)
 
         // ── Layer 3a: Gemini Vision LOCATE ────────────────────────────────
-        speak("One moment, checking your screen...")
+        speak(R.string.g_checking_screen)
         val language = AppLanguage.current(context)
         val screenshot = captureBitmap(context)
             ?: return@withContext FallbackResult.Failed("Could not capture screen")
@@ -137,7 +139,7 @@ object FallbackHandler {
         Log.d(TAG, "Layer 3a: element not on screen. Escalating to troubleshoot.")
 
         // ── Layer 3b: Gemini Vision TROUBLESHOOT ──────────────────────────
-        speak("I see something unexpected. Let me figure out what to do...")
+        speak(R.string.g_unexpected)
         val troubleshoot = try {
             GeminiVisionClient.troubleshoot(
                 screenshot = screenshot,

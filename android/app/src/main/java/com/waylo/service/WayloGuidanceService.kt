@@ -1,5 +1,6 @@
 package com.waylo.service
 
+import com.waylo.i18n.AppLanguage
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
@@ -146,8 +147,8 @@ class WayloGuidanceService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_dot)
-            .setContentTitle(getString(R.string.notif_title))
-            .setContentText(getString(R.string.notif_text))
+            .setContentTitle(AppLanguage.string(this, R.string.notif_title))
+            .setContentText(AppLanguage.string(this, R.string.notif_text))
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -192,8 +193,8 @@ class WayloGuidanceService : Service() {
         val pi = PendingIntent.getActivity(this, 1, settings, flags)
         val notif = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_dot)
-            .setContentTitle("Guido is paused for your banking app")
-            .setContentText("Tap to turn Guido back on when you're done.")
+            .setContentTitle(AppLanguage.string(this, R.string.notif_paused_title))
+            .setContentText(AppLanguage.string(this, R.string.notif_paused_text))
             .setContentIntent(pi)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

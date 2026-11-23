@@ -24,6 +24,21 @@ enum class AppLanguage(val tag: String, val englishName: String, val nativeName:
         fun hasChosen(context: Context): Boolean =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(KEY)
 
+        /**
+         * A Context whose resources use the chosen language. Services don't
+         * follow AppCompatDelegate's per-app locale below Android 13, so
+         * anything a service speaks must read strings through this.
+         */
+        fun localized(context: Context): Context {
+            val config = android.content.res.Configuration(context.resources.configuration)
+            config.setLocale(current(context).locale)
+            return context.createConfigurationContext(config)
+        }
+
+        /** getString() in the chosen language. */
+        fun string(context: Context, id: Int, vararg args: Any): String =
+            localized(context).getString(id, *args)
+
         fun save(context: Context, language: AppLanguage) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, language.tag).apply()
         }

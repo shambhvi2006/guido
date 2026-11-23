@@ -83,4 +83,32 @@
     <string name="rs_step3">3. ਵਾਪਸ ਆਓ ਅਤੇ Accessibility ਵਿੱਚ ਗਾਈਡੋ ਚਾਲੂ ਕਰੋ।</string>
     <string name="rs_step3_button">Accessibility ਖੋਲ੍ਹੋ</string>
     <string name="rs_link">ਚਾਲੂ ਨਹੀਂ ਹੋ ਰਿਹਾ? ਇੱਥੇ ਦਬਾਓ</string>
+
+    <!-- Guidance engine phrases (session 2) — MACHINE-WRITTEN, needs native review -->
+    <string name="g_finding_steps">ਠੀਕ ਹੈ। ਮੈਂ ਤੁਹਾਡੇ ਲਈ ਕਦਮ ਲੱਭ ਰਿਹਾ ਹਾਂ।</string>
+    <string name="g_ai_not_setup">AI ਮਦਦ ਅਜੇ ਚਾਲੂ ਨਹੀਂ ਹੈ।</string>
+    <string name="g_check_internet">ਕਿਰਪਾ ਕਰਕੇ ਆਪਣਾ ਇੰਟਰਨੈੱਟ ਵੇਖੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="g_busy">ਹੁਣ ਸੇਵਾ ਰੁੱਝੀ ਹੋਈ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਕੁਝ ਮਿੰਟਾਂ ਬਾਅਦ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="g_something_wrong">ਮਾਫ਼ ਕਰਨਾ, ਕੁਝ ਗੜਬੜ ਹੋ ਗਈ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="g_see_already">ਮੈਨੂੰ %1$s ਪਹਿਲਾਂ ਹੀ ਦਿਸ ਰਿਹਾ ਹੈ — ਚਲੋ ਉੱਥੇ ਚੱਲੀਏ।</string>
+    <string name="g_please_open">ਕਿਰਪਾ ਕਰਕੇ %1$s ਖੋਲ੍ਹੋ।</string>
+    <string name="g_type_in_search">ਹੁਣ ਉੱਪਰ ਸਰਚ ਬਾਰ ਵਿੱਚ %1$s ਲਿਖੋ, ਫਿਰ ਉਸ ਨੂੰ ਦਬਾਓ।</string>
+    <string name="g_swipe_up">ਸਾਰੀਆਂ ਐਪਾਂ ਵੇਖਣ ਲਈ ਸਕ੍ਰੀਨ ਦੇ ਹੇਠਾਂ ਤੋਂ ਉੱਪਰ ਵੱਲ ਉਂਗਲ ਸਰਕਾਓ।</string>
+    <string name="g_swipe_left">ਐਪਾਂ ਨਹੀਂ ਖੁੱਲ੍ਹੀਆਂ। ਹੁਣ ਸਕ੍ਰੀਨ ਉੱਤੇ ਖੱਬੇ ਪਾਸੇ ਉਂਗਲ ਸਰਕਾ ਕੇ ਵੇਖੋ।</string>
+    <string name="g_swipe_right">ਅਜੇ ਵੀ ਨਹੀਂ? ਸਕ੍ਰੀਨ ਉੱਤੇ ਸੱਜੇ ਪਾਸੇ ਉਂਗਲ ਸਰਕਾ ਕੇ ਵੇਖੋ।</string>
+    <string name="g_please_open_phone">ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਫ਼ੋਨ ਉੱਤੇ %1$s ਖੋਲ੍ਹੋ।</string>
+    <string name="g_app_open_press_next">%1$s ਖੁੱਲ੍ਹ ਗਿਆ ਹੈ। ਅੱਗੇ ਵਧਣ ਲਈ ਲਾਲ Next ਬਟਨ ਦਬਾਓ।</string>
+    <string name="g_the_app">ਐਪ</string>
+    <string name="g_next_button_hint">ਅਗਲੇ ਕਦਮ ਉੱਤੇ ਜਾਣ ਲਈ ਤੁਸੀਂ ਸੱਜੇ ਪਾਸੇ ਦਾ ਲਾਲ Next ਬਟਨ ਦਬਾ ਸਕਦੇ ਹੋ।</string>
+    <string name="g_all_done">ਹੋ ਗਿਆ! ਕੰਮ ਪੂਰਾ ਹੋਇਆ।</string>
+    <string name="g_look_screen">ਮੈਨੂੰ ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ ਵੇਖਣ ਦਿਓ…</string>
+    <string name="g_checking_screen">ਇੱਕ ਪਲ, ਮੈਂ ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ ਵੇਖ ਰਿਹਾ ਹਾਂ…</string>
+    <string name="g_unexpected">ਕੁਝ ਵੱਖਰਾ ਦਿਸ ਰਿਹਾ ਹੈ। ਮੈਂ ਵੇਖਦਾ ਹਾਂ ਕੀ ਕਰਨਾ ਹੈ…</string>
+    <string name="g_what_went_wrong">ਕੀ ਗੜਬੜ ਹੋਈ?</string>
+    <string name="notif_paused_title">ਤੁਹਾਡੀ ਬੈਂਕ ਐਪ ਲਈ ਗਾਈਡੋ ਰੁਕਿਆ ਹੋਇਆ ਹੈ</string>
+    <string name="notif_paused_text">ਕੰਮ ਪੂਰਾ ਹੋਣ ਤੇ ਗਾਈਡੋ ਨੂੰ ਦੁਬਾਰਾ ਚਾਲੂ ਕਰਨ ਲਈ ਦਬਾਓ।</string>
+    <string name="m_no_voice">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਬੋਲ ਕੇ ਲਿਖਣਾ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।</string>
+    <string name="m_describe_task">ਕਿਰਪਾ ਕਰਕੇ ਬੋਲੋ ਜਾਂ ਲਿਖੋ ਕਿ ਤੁਸੀਂ ਕੀ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ।</string>
+    <string name="m_allow_screen">ਅੱਗੇ ਵਧਣ ਲਈ ਸਕ੍ਰੀਨ ਵੇਖਣ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ।</string>
+    <string name="m_starting">ਸ਼ੁਰੂ ਕਰ ਰਹੇ ਹਾਂ: %1$s</string>
 </resources>
