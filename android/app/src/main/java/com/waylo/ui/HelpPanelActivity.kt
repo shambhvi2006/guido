@@ -22,6 +22,7 @@ import com.waylo.guidance.GuidanceEngine
 import com.waylo.i18n.AppLanguage
 import com.waylo.service.WayloGuidanceService
 import com.waylo.voice.MicHandler
+import com.waylo.safety.ScamShield
 import com.waylo.data.PlanCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -43,6 +44,8 @@ class HelpPanelActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "GUIDO_AI"
+        private const val SAFE_TAG = "GUIDO_SAFE"
+        private const val DIM_AMOUNT = 0.4f // matches Theme.Waylo.HelpPanel
         const val EXTRA_SCREEN_TEXT = "screen_text"
         const val EXTRA_APP_PACKAGE = "app_package"
         const val EXTRA_TASK = "task"
@@ -209,8 +212,89 @@ class HelpPanelActivity : AppCompatActivity() {
         relayRequest?.result?.complete(com.waylo.ai.AiResult(null, AiSource.FAILED, error = "help panel closed"))
     }
 
+    /**
+     * "Is this safe?": local keyword check first (no AI, works offline); if
+     * nothing is found, ask the AI with the screen text (plus a screenshot
+     * when the text is very short). Result: a big green / amber / red card,
+     * spoken aloud.
+     */
     private fun checkSafety() {
-        // Task 4 fills this in.
+        if (busy) return
+        val screenText = intent.getStringExtra(EXTRA_SCREEN_TEXT).orEmpty()
+        input.visibility = View.GONE
+        buttons.visibility = View.GONE
+        findViewById<View>(R.id.help_tools).visibility = View.GONE
+        findViewById<TextView>(R.id.help_title).text = getString(R.string.safe_button)
+
+        ScamShield.localCheck(screenText)?.let { hit ->
+            Log.i(SAFE_TAG, "local red flag '${hit.phrase}' -> DANGER (no AI call)")
+            showVerdict(ScamShield.Verdict(
+                ScamShield.Risk.DANGER,
+                getString(R.string.safe_local_reason, hit.phrase.uppercase()),
+                getString(R.string.safe_local_do)
+            ))
+            return
+        }
+
+        busy = true
+        showStatus(getString(R.string.safe_checking))
+        lifecycleScope.launch {
+            val screenshot = if (screenText.trim().length < ScamShield.SHORT_TEXT_CHARS) captureBehindPanel() else null
+            val r = try {
+                AiRouter.explain(ScamShield.prompt(screenText, language, screenshot != null), screenshot, language)
+            } finally {
+                screenshot?.recycle()
+            }
+            busy = false
+            if (isFinishing) return@launch
+            badge.show(r.source)
+            val verdict = r.value?.let { ScamShield.parse(it) }
+            Log.i(SAFE_TAG, "ai source=${r.source} risk=${verdict?.risk} error=${r.error}")
+            if (verdict != null) {
+                showVerdict(verdict)
+            } else {
+                showVerdict(ScamShield.Verdict(ScamShield.Risk.CAREFUL, getString(R.string.safe_unknown), ""))
+            }
+        }
+    }
+
+    private fun showVerdict(v: ScamShield.Verdict) {
+        val (title, bg, fg) = when (v.risk) {
+            ScamShield.Risk.SAFE -> Triple(R.string.safe_title_safe, 0xFF2E7D32.toInt(), 0xFFFFFFFF.toInt())
+            ScamShield.Risk.CAREFUL -> Triple(R.string.safe_title_careful, 0xFFF9A825.toInt(), 0xFF111111.toInt())
+            ScamShield.Risk.DANGER -> Triple(R.string.safe_title_danger, 0xFFC62828.toInt(), 0xFFFFFFFF.toInt())
+        }
+        val text = listOf(getString(title), v.reason, v.todo).filter { it.isNotBlank() }.joinToString("\n\n")
+        status.text = text
+        status.textSize = 24f
+        status.setTextColor(fg)
+        status.setBackgroundColor(bg)
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        status.setPadding(pad, pad, pad, pad)
+        status.visibility = View.VISIBLE
+        speak(text.replace("\n\n", ". "))
+        if (v.risk == ScamShield.Risk.DANGER) onScamWarning()
+    }
+
+    /** Hook for the caregiver feed (Task 6). */
+    private fun onScamWarning() {}
+
+    /**
+     * Screenshot of the app under the panel: hide our card and dim, wait a
+     * frame or two, capture, restore. Null if screen capture isn't allowed.
+     */
+    private suspend fun captureBehindPanel(): android.graphics.Bitmap? {
+        if (!com.waylo.screenshot.ScreenCaptureManager.hasPermission()) return null
+        val root = findViewById<View>(R.id.help_root)
+        root.visibility = View.INVISIBLE
+        window.setDimAmount(0f)
+        delay(250)
+        val bmp = kotlinx.coroutines.suspendCancellableCoroutine<android.graphics.Bitmap?> { cont ->
+            com.waylo.screenshot.ScreenCaptureManager.captureScreen(this) { b -> if (cont.isActive) cont.resume(b) {} }
+        }
+        root.visibility = View.VISIBLE
+        window.setDimAmount(DIM_AMOUNT)
+        return bmp
     }
 
     private fun finishPick(number: Int, source: AiSource) {
