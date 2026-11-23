@@ -50,9 +50,11 @@ class HelpPanelActivity : AppCompatActivity() {
         const val EXTRA_GO_HOME = "go_home"
         const val EXTRA_MODE = "mode"
         const val MODE_PICK = "pick"
+        const val MODE_RELAY = "relay"
 
         /** Badge shown after the panel closes, so it's visible for a moment. */
         private const val BADGE_HOLD_MS = 1200L
+        private const val RELAY_BADGE_HOLD_MS = 700L
 
         /** Open the panel over the current app, snapshotting its screen first. */
         fun open(context: Context, task: String? = null, autoStart: Boolean = false, goHome: Boolean = false) {
@@ -75,6 +77,14 @@ class HelpPanelActivity : AppCompatActivity() {
             })
         }
 
+        /** Run a waiting [com.waylo.ai.ForegroundAi] request from the foreground. */
+        fun openRelay(context: Context) {
+            context.startActivity(Intent(context, HelpPanelActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(EXTRA_MODE, MODE_RELAY)
+            })
+        }
+
         fun badgeText(context: Context, source: AiSource): String? = when (source) {
             AiSource.ON_DEVICE -> context.getString(R.string.help_badge_on_device)
             AiSource.CLOUD -> context.getString(R.string.help_badge_cloud)
@@ -88,6 +98,7 @@ class HelpPanelActivity : AppCompatActivity() {
     private lateinit var badge: TextView
     private lateinit var buttons: View
     private var busy = false
+    private var relayRequest: com.waylo.ai.ForegroundAi.Request? = null
 
     private val language by lazy { AppLanguage.current(this) }
 
@@ -120,9 +131,9 @@ class HelpPanelActivity : AppCompatActivity() {
 
         WayloGuidanceService.start(this) // the overlay + voice live in the service
 
-        if (intent.getStringExtra(EXTRA_MODE) == MODE_PICK) {
-            startPick()
-            return
+        when (intent.getStringExtra(EXTRA_MODE)) {
+            MODE_PICK -> { startPick(); return }
+            MODE_RELAY -> { startRelay(); return }
         }
         intent.getStringExtra(EXTRA_TASK)?.let { input.setText(it) }
         if (intent.getBooleanExtra(EXTRA_AUTOSTART, false)) submit()
@@ -163,6 +174,40 @@ class HelpPanelActivity : AppCompatActivity() {
                 showStatus(getString(R.string.which_one_prompt))
             }
         }
+    }
+
+    /**
+     * RELAY mode: a background caller (the screenshot fallback) parked an AI
+     * request in [com.waylo.ai.ForegroundAi]. Run it here, in the foreground,
+     * so Nano may answer; show the badge; hand the answer back; close.
+     */
+    private fun startRelay() {
+        val req = com.waylo.ai.ForegroundAi.take() ?: run { finish(); return }
+        relayRequest = req
+        findViewById<TextView>(R.id.help_title).text = getString(R.string.g_checking_screen)
+        input.visibility = View.GONE
+        buttons.visibility = View.GONE
+        showStatus(getString(R.string.help_thinking))
+        busy = true
+        lifecycleScope.launch {
+            val r: com.waylo.ai.AiResult<String> = try {
+                AiRouter.explain(req.prompt, req.image, req.language)
+            } catch (e: Exception) {
+                com.waylo.ai.AiResult<String>(null, AiSource.FAILED, error = e.message)
+            }
+            badgeText(this@HelpPanelActivity, r.source)?.let { badge.text = it; badge.visibility = View.VISIBLE }
+            req.result.complete(r)
+            busy = false
+            delay(RELAY_BADGE_HOLD_MS)
+            finish()
+            overridePendingTransition(0, 0)
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // Closed (e.g. Back) before the answer came back: let the waiting caller move on.
+        relayRequest?.result?.complete(com.waylo.ai.AiResult(null, AiSource.FAILED, error = "help panel closed"))
     }
 
     private fun finishPick(number: Int, source: AiSource) {

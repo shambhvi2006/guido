@@ -118,6 +118,7 @@ object FallbackHandler {
             ?: return@withContext FallbackResult.Failed("Could not capture screen")
 
         val locate = GeminiVisionClient.locate(
+            context = context,
             screenshot = screenshot,
             task = task,
             currentStepIndex = stepIndex,
@@ -142,6 +143,7 @@ object FallbackHandler {
         speak(R.string.g_unexpected)
         val troubleshoot = try {
             GeminiVisionClient.troubleshoot(
+                context = context,
                 screenshot = screenshot,
                 task = task,
                 currentStepIndex = stepIndex,

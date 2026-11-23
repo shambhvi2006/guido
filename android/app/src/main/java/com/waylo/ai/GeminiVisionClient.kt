@@ -7,7 +7,8 @@ import org.json.JSONObject
 
 /**
  * Layer 3 element finder + troubleshooter. Waylo Hybrid: these used to POST a
- * screenshot to our EC2 `/vision` endpoint; now they go through [AiRouter.explain].
+ * screenshot to our EC2 `/vision` endpoint; now they go through [ForegroundAi] → [AiRouter.explain], run from the
+ * help panel so on-device Nano can answer.
  *
  *  - LOCATE: "I expect element X. Is it on screen?" → spoken description only.
  *  - TROUBLESHOOT: "X is missing — what should the user do?" → recovery [Step]s.
@@ -32,6 +33,7 @@ object GeminiVisionClient {
 
     /** Null when AI isn't configured or the call failed. */
     suspend fun locate(
+        context: android.content.Context,
         screenshot: Bitmap,
         task: String,
         currentStepIndex: Int,
@@ -40,7 +42,7 @@ object GeminiVisionClient {
         language: AppLanguage
     ): LocateResult? {
         val prompt = AiPrompts.locatePrompt(task, currentStepIndex, totalSteps, findDescription, language)
-        val result = AiRouter.explain(prompt, screenshot, language)
+        val result = ForegroundAi.explain(context, prompt, screenshot, language)
         val json = result.value?.let { AiPrompts.extractJsonObject(it) } ?: return null
         return try {
             val obj = JSONObject(json)
@@ -58,6 +60,7 @@ object GeminiVisionClient {
 
     /** Null when AI isn't configured or the call failed. */
     suspend fun troubleshoot(
+        context: android.content.Context,
         screenshot: Bitmap,
         task: String,
         currentStepIndex: Int,
@@ -66,7 +69,7 @@ object GeminiVisionClient {
         language: AppLanguage
     ): TroubleshootResult? {
         val prompt = AiPrompts.troubleshootPrompt(task, currentStepIndex, totalSteps, findDescription, language)
-        val result = AiRouter.explain(prompt, screenshot, language)
+        val result = ForegroundAi.explain(context, prompt, screenshot, language)
         val json = result.value?.let { AiPrompts.extractJsonObject(it) } ?: return null
         return try {
             val obj = JSONObject(json)
