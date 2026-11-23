@@ -45,6 +45,27 @@
             android:name=".ui.MainActivity"
             android:exported="false" />
 
+        <!-- First-run language choice: English / Hindi / Punjabi. -->
+        <activity
+            android:name=".ui.LanguageActivity"
+            android:exported="false" />
+
+        <!-- Android 13+ "Allow restricted settings" guide for sideloaded installs. -->
+        <activity
+            android:name=".ui.RestrictedSettingsActivity"
+            android:exported="false" />
+
+        <!-- Lets AppCompatDelegate.setApplicationLocales persist the chosen
+             language on Android 12 and below. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
         <!-- Help panel: translucent card opened on top of other apps so AI
              calls run while Waylo is in the foreground (on-device Nano rule). -->
         <activity

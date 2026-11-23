@@ -71,6 +71,7 @@ class WayloGuidanceService : Service() {
         Log.e("WAYLO_DOT", "Service onCreate fired")
         Log.e("WAYLO_DOT", "Overlay permission: ${Settings.canDrawOverlays(this)}")
         speaker = Speaker(this)
+        com.waylo.ocr.OcrAnalyzer.language = com.waylo.i18n.AppLanguage.current(this)
         OverlayManager.init(this) // service context — overlay survives leaving the app
         Log.e("WAYLO_DOT", "OverlayManager initialized")
         // Waylo Hybrid: the bottom-right overlay button now opens the help panel

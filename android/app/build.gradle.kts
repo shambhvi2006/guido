@@ -121,6 +121,8 @@ dependencies {
 
     // ML Kit on-device text recognition (OCR fallback - Layer 2)
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
+    // Hindi (Devanagari) OCR. There is no ML Kit recognizer for Gurmukhi (Punjabi).
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.1")
 
     // Kotlin Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")

@@ -9,6 +9,8 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
+import com.waylo.i18n.AppLanguage
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
@@ -59,10 +61,38 @@ object OcrAnalyzer {
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     }
 
+    private val devanagariRecognizer: TextRecognizer by lazy {
+        TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
+    }
+
+    /** The user's language; set by WayloGuidanceService / LanguageActivity. */
+    @Volatile var language: AppLanguage = AppLanguage.EN
+
     /**
-     * Run text recognition over [bitmap] and return every detected text block.
+     * Run text recognition over [bitmap] and return every detected text line.
+     * English: Latin recognizer. Hindi: Latin + Devanagari, merged. Punjabi:
+     * no OCR at all (ML Kit has no Gurmukhi model) — the accessibility tree
+     * and then the AI handle it instead.
      */
-    suspend fun analyzeScreen(bitmap: Bitmap): List<OcrElement> =
+    suspend fun analyzeScreen(bitmap: Bitmap): List<OcrElement> = when (language) {
+        AppLanguage.EN -> recognize(recognizer, bitmap)
+        AppLanguage.HI -> mergeLines(recognize(recognizer, bitmap), recognize(devanagariRecognizer, bitmap))
+        AppLanguage.PA -> {
+            Log.i("WAYLO_LANG", "OCR skipped: no ML Kit recognizer for Gurmukhi (Punjabi)")
+            emptyList()
+        }
+    }
+
+    /** Add [extra] lines that aren't already in [base] (same text at about the same spot). */
+    internal fun mergeLines(base: List<OcrElement>, extra: List<OcrElement>): List<OcrElement> =
+        base + extra.filter { e ->
+            base.none { b ->
+                b.text.trim().equals(e.text.trim(), ignoreCase = true) &&
+                    kotlin.math.abs(b.centerX - e.centerX) < 24 && kotlin.math.abs(b.centerY - e.centerY) < 24
+            }
+        }
+
+    private suspend fun recognize(recognizer: TextRecognizer, bitmap: Bitmap): List<OcrElement> =
         suspendCoroutine { continuation ->
             val image = InputImage.fromBitmap(bitmap, 0)
             recognizer.process(image)

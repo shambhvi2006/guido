@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- All user-facing text is English for the MVP. Multilingual support is post-MVP. -->
-    <string name="app_name">Waylo</string>
+    <!-- English. Hindi and Punjabi live in values-hi / values-pa (machine-translated, needs native review).
+         Developer-only strings are translatable="false". -->
+    <string name="app_name" translatable="false">Waylo</string>
 
     <!-- Legacy onboarding strings (kept for reference / fallback) -->
-    <string name="onboarding_title">Set Up Waylo</string>
-    <string name="onboarding_subtitle">Your phone\'s companion</string>
-    <string name="onboarding_button">Let\'s Go</string>
+    <string name="onboarding_title" translatable="false">Set Up Waylo</string>
+    <string name="onboarding_subtitle" translatable="false">Your phone\'s companion</string>
+    <string name="onboarding_button" translatable="false">Let\'s Go</string>
 
     <string name="tts_welcome">Hello, I am Waylo. I will help you navigate your phone.</string>
     <string name="task_complete">All done!</string>
@@ -64,20 +65,20 @@
     <string name="perm_microphone">Microphone</string>
 
     <!-- Developer tools -->
-    <string name="dev_tools_title">Developer Tools</string>
-    <string name="dev_grant_capture">Grant Screen Capture</string>
-    <string name="dev_ocr_section">OCR Pipeline Test</string>
-    <string name="dev_ocr_hint">What to find?</string>
-    <string name="dev_ocr_button">Find with OCR Pipeline</string>
-    <string name="dev_demo_section">Demo Tasks</string>
-    <string name="dev_demo_photo">Demo: Take a Photo</string>
-    <string name="dev_demo_whatsapp">Demo: Open WhatsApp</string>
-    <string name="dev_demo_youtube">Demo: Open YouTube</string>
-    <string name="dev_stop_guidance">Stop Guidance</string>
+    <string name="dev_tools_title" translatable="false">Developer Tools</string>
+    <string name="dev_grant_capture" translatable="false">Grant Screen Capture</string>
+    <string name="dev_ocr_section" translatable="false">OCR Pipeline Test</string>
+    <string name="dev_ocr_hint" translatable="false">What to find?</string>
+    <string name="dev_ocr_button" translatable="false">Find with OCR Pipeline</string>
+    <string name="dev_demo_section" translatable="false">Demo Tasks</string>
+    <string name="dev_demo_photo" translatable="false">Demo: Take a Photo</string>
+    <string name="dev_demo_whatsapp" translatable="false">Demo: Open WhatsApp</string>
+    <string name="dev_demo_youtube" translatable="false">Demo: Open YouTube</string>
+    <string name="dev_stop_guidance" translatable="false">Stop Guidance</string>
 
-    <!-- Backend health check -->
-    <string name="dev_backend_section">Backend</string>
-    <string name="dev_test_backend">Test Backend</string>
+    <!-- AI health check (was: backend) -->
+    <string name="dev_backend_section" translatable="false">AI</string>
+    <string name="dev_test_backend" translatable="false">Test AI</string>
 
     <!-- Foreground service notification -->
     <string name="notif_channel_name">Waylo Guidance</string>
@@ -85,21 +86,21 @@
     <string name="notif_text">Tap to return to Waylo</string>
 
     <!-- MainActivity test UI labels (developer menu) -->
-    <string name="btn_show_dot">Show Dot at Center</string>
-    <string name="btn_hide_dot">Hide Dot</string>
-    <string name="btn_namaste">Test TTS</string>
-    <string name="hint_find_element">Enter element name (e.g. search, compose, create)</string>
-    <string name="btn_search">Find</string>
-    <string name="btn_remove_dot">Remove Dot</string>
+    <string name="btn_show_dot" translatable="false">Show Dot at Center</string>
+    <string name="btn_hide_dot" translatable="false">Hide Dot</string>
+    <string name="btn_namaste" translatable="false">Test TTS</string>
+    <string name="hint_find_element" translatable="false">Enter element name (e.g. search, compose, create)</string>
+    <string name="btn_search" translatable="false">Find</string>
+    <string name="btn_remove_dot" translatable="false">Remove Dot</string>
     <string name="dot_tap_here">Tap here</string>
-    <string name="toast_element_not_found">Element not found</string>
+    <string name="toast_element_not_found" translatable="false">Element not found</string>
 
     <!-- Emulator test target buttons -->
-    <string name="section_emulator_targets">Emulator Test Targets</string>
-    <string name="btn_find_search">Find: Search</string>
-    <string name="btn_find_settings">Find: Settings</string>
-    <string name="btn_find_chrome">Find: Chrome Address Bar</string>
-    <string name="btn_find_compose">Find: Compose</string>
+    <string name="section_emulator_targets" translatable="false">Emulator Test Targets</string>
+    <string name="btn_find_search" translatable="false">Find: Search</string>
+    <string name="btn_find_settings" translatable="false">Find: Settings</string>
+    <string name="btn_find_chrome" translatable="false">Find: Chrome Address Bar</string>
+    <string name="btn_find_compose" translatable="false">Find: Compose</string>
 
     <!-- TTS availability -->
     <string name="tts_unavailable">Text-to-speech not available on this device. Please install Google TTS from Play Store.</string>
@@ -120,4 +121,14 @@
     <string name="help_got_it">Got it. Let\'s start.</string>
     <string name="which_one_title">Which one?</string>
     <string name="which_one_prompt">I see a few options. Tap the right one.</string>
+
+    <!-- Android 13+ "Allow restricted settings" guide (sideloaded installs) -->
+    <string name="rs_title">Turn on Waylo</string>
+    <string name="rs_intro">Android blocks this setting for apps installed from outside the Play Store. Do these 3 steps once:</string>
+    <string name="rs_step1">1. Open Waylo\'s App info.</string>
+    <string name="rs_step1_button">Open App info</string>
+    <string name="rs_step2">2. Tap the ⋮ menu at the top right, then tap \"Allow restricted settings\".</string>
+    <string name="rs_step3">3. Come back and turn on Waylo in Accessibility.</string>
+    <string name="rs_step3_button">Open Accessibility</string>
+    <string name="rs_link">Can\'t turn it on? Tap here</string>
 </resources>

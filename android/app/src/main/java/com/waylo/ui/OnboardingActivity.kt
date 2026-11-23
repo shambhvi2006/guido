@@ -29,6 +29,13 @@ class OnboardingActivity : AppCompatActivity(), OnboardingHost {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Waylo Hybrid: the very first screen is the language choice.
+        if (!com.waylo.i18n.AppLanguage.hasChosen(this)) {
+            startActivity(Intent(this, LanguageActivity::class.java))
+            finish()
+            return
+        }
+
         // Gate on the two persistent essentials (overlay + accessibility), not
         // the full four — screen capture's token is lost per process, so
         // isFullySetup() was almost always false and replayed onboarding every

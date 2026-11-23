@@ -4,11 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.speech.tts.TextToSpeech
 import android.util.Log
+import com.waylo.i18n.AppLanguage
 import java.util.Locale
 import java.util.UUID
 
 /**
- * English Text-to-Speech wrapper with guaranteed-safe initialisation.
+ * Text-to-Speech wrapper (in the user's chosen AppLanguage) with guaranteed-safe initialisation.
  *
  * Calls to [speak] before the engine has finished initialising are queued and
  * flushed automatically once [onInit] reports success. This prevents the common
@@ -31,6 +32,24 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
     }
 
     private var tts: TextToSpeech? = null
+    private var appliedLanguage: AppLanguage? = null
+
+    /**
+     * Use the user's chosen language (en-IN / hi-IN / pa-IN). If the phone's
+     * TTS engine doesn't have it, fall back to English and log WAYLO_LANG.
+     */
+    private fun applyLanguage() {
+        val lang = AppLanguage.current(context)
+        if (lang == appliedLanguage) return
+        appliedLanguage = lang
+        val result = tts?.setLanguage(lang.locale)
+        if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+            Log.w("WAYLO_LANG", "TTS has no ${lang.tag} (result=$result) — falling back to English")
+            tts?.setLanguage(Locale("en", "IN"))
+        } else {
+            Log.i("WAYLO_LANG", "TTS language set to ${lang.tag}")
+        }
+    }
     private var isReady = false
     private val pendingQueue = mutableListOf<String>()
 
@@ -40,12 +59,7 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            val result = tts?.setLanguage(Locale.ENGLISH)
-            if (result == TextToSpeech.LANG_MISSING_DATA ||
-                result == TextToSpeech.LANG_NOT_SUPPORTED
-            ) {
-                Log.w(TAG, "English TTS not supported, using default")
-            }
+            applyLanguage()
             isReady = true
             // Flush anything queued before init finished.
             pendingQueue.forEach { speakNow(it) }
@@ -70,6 +84,7 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
     fun speakQueued(text: String) {
         Log.e("WAYLO_DOT", "Speaker.speakQueued: \"$text\"")
         if (isReady) {
+            applyLanguage()
             tts?.speak(text, TextToSpeech.QUEUE_ADD, null, UUID.randomUUID().toString())
         } else {
             pendingQueue.add(text)
@@ -77,6 +92,7 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
     }
 
     private fun speakNow(text: String) {
+        applyLanguage() // picks up a language change made after the engine started
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
     }
 

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ⚠️ MACHINE-TRANSLATED (Hindi / हिंदी) by an AI assistant on 2026-11-23.
+    NOT reviewed by a native speaker. Please have a native Hindi speaker check
+    every line before the demo — especially tone for elderly users.
+-->
+<resources>
+    <string name="tts_welcome">नमस्ते, मैं वेलो हूँ। मैं आपका फ़ोन चलाने में मदद करूँगा।</string>
+    <string name="task_complete">हो गया!</string>
+    <string name="thinking">वेलो सोच रहा है...</string>
+    <string name="element_not_found">कृपया रुकिए, ढूँढ रहा हूँ...</string>
+    <string name="guidance_failed">वेलो से जुड़ नहीं पाए। कृपया इंटरनेट देखें और फिर से कोशिश करें।</string>
+
+    <string name="ob_welcome_tagline">आपका फ़ोन। आसान राह।</string>
+    <string name="ob_get_started">शुरू करें</string>
+
+    <string name="ob_overlay_title">दूसरे ऐप्स के ऊपर दिखाना</string>
+    <string name="ob_overlay_body">वेलो आपकी स्क्रीन पर एक बिंदु दिखाता है, ताकि पता चले कि कहाँ दबाना है।</string>
+    <string name="ob_overlay_button">अनुमति दें</string>
+
+    <string name="ob_accessibility_title">स्क्रीन पढ़ना</string>
+    <string name="ob_accessibility_body">वेलो आपकी स्क्रीन पढ़ता है ताकि सही जगह बता सके। यह पासवर्ड नहीं देख सकता।</string>
+    <string name="ob_accessibility_button">सेटिंग्स में चालू करें</string>
+
+    <string name="ob_capture_title">स्क्रीन की फ़ोटो लेना</string>
+    <string name="ob_capture_body">जब वेलो को बटन अपने आप नहीं मिलता, तो वह स्क्रीन की फ़ोटो लेकर समझता है।</string>
+    <string name="ob_capture_button">स्क्रीन कैप्चर की अनुमति दें</string>
+    <string name="ob_skip">अभी छोड़ें</string>
+    <string name="ob_finish">सब हो गया →</string>
+    <string name="ob_next">आगे →</string>
+
+    <string name="status_granted">मिल गई</string>
+    <string name="status_not_granted">नहीं मिली</string>
+
+    <string name="main_prompt_label">आप क्या करना चाहते हैं?</string>
+    <string name="main_task_hint">काम बताइए…</string>
+    <string name="main_mic_content_description">बोलकर बताइए</string>
+    <string name="main_start_guidance">शुरू करें →</string>
+    <string name="main_recent">हाल के काम</string>
+    <string name="main_active">वेलो चालू है</string>
+    <string name="main_inactive">वेलो बंद है</string>
+
+    <string name="main_quick_tasks">इनमें से कोई आज़माएँ</string>
+    <string name="quick_task_whatsapp_photo">व्हाट्सऐप पर फ़ोटो भेजें</string>
+    <string name="quick_task_video_call">वीडियो कॉल करें</string>
+    <string name="quick_task_youtube_search">यूट्यूब पर खोजें</string>
+    <string name="quick_task_text_size">अक्षर बड़े करें</string>
+
+    <string name="perm_sheet_title">अनुमतियाँ</string>
+    <string name="perm_overlay">दूसरे ऐप्स के ऊपर दिखाना</string>
+    <string name="perm_accessibility">स्क्रीन पढ़ना</string>
+    <string name="perm_capture">स्क्रीन कैप्चर</string>
+    <string name="perm_microphone">माइक्रोफ़ोन</string>
+
+    <string name="notif_channel_name">वेलो मदद</string>
+    <string name="notif_title">वेलो आपकी मदद कर रहा है</string>
+    <string name="notif_text">वेलो पर लौटने के लिए दबाएँ</string>
+
+    <string name="dot_tap_here">यहाँ दबाएँ</string>
+    <string name="tts_unavailable">इस फ़ोन पर बोलने की सुविधा नहीं है। कृपया Play Store से Google TTS इंस्टॉल करें।</string>
+
+    <string name="help_title">आप क्या करना चाहते हैं?</string>
+    <string name="help_hint">जैसे: व्हाट्सऐप पर फ़ोटो भेजना</string>
+    <string name="help_speak">🎤 बोलें</string>
+    <string name="help_go">चलें</string>
+    <string name="help_close">बंद करें</string>
+    <string name="help_thinking">सोच रहा हूँ…</string>
+    <string name="help_badge_on_device">🔒 आपके फ़ोन पर</string>
+    <string name="help_badge_cloud">☁️ क्लाउड मदद</string>
+    <string name="help_badge_remembered">⚡ याद था</string>
+    <string name="help_not_configured">AI मदद अभी सेट नहीं है।</string>
+    <string name="help_failed">माफ़ कीजिए, समझ नहीं पाया। कृपया फिर से कोशिश करें।</string>
+    <string name="help_empty">कृपया बोलकर या लिखकर बताइए कि क्या करना है।</string>
+    <string name="help_got_it">ठीक है। चलिए शुरू करते हैं।</string>
+    <string name="which_one_title">कौन सा?</string>
+    <string name="which_one_prompt">मुझे कुछ विकल्प दिख रहे हैं। सही वाले पर दबाइए।</string>
+
+    <string name="rs_title">वेलो चालू करें</string>
+    <string name="rs_intro">Play Store के बाहर से इंस्टॉल किए गए ऐप्स के लिए Android यह सेटिंग रोक देता है। ये 3 काम एक बार करें:</string>
+    <string name="rs_step1">1. वेलो की ऐप जानकारी (App info) खोलें।</string>
+    <string name="rs_step1_button">ऐप जानकारी खोलें</string>
+    <string name="rs_step2">2. ऊपर दाईं ओर ⋮ मेनू दबाएँ, फिर \"Allow restricted settings\" दबाएँ।</string>
+    <string name="rs_step3">3. वापस आएँ और Accessibility में वेलो चालू करें।</string>
+    <string name="rs_step3_button">Accessibility खोलें</string>
+    <string name="rs_link">चालू नहीं हो रहा? यहाँ दबाएँ</string>
+</resources>
