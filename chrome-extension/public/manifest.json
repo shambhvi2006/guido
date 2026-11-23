@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Waylo",
+  "version": "0.1.0",
+  "description": "Points at the next thing to click and says it out loud — in English, Hindi or Punjabi.",
+  "minimum_chrome_version": "139",
+  "permissions": ["sidePanel", "tabs", "storage"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open Waylo" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

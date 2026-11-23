@@ -1,0 +1,20 @@
+{
+  "name": "waylo-hybrid-chrome",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Waylo for Chrome: points at the next thing to click, speaks it in English, Hindi or Punjabi. Firebase AI Logic hybrid (Gemini Nano on-device, cloud fallback).",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "esbuild test/prompts.test.ts --bundle --platform=node --outfile=.test/prompts.test.mjs --format=esm --log-level=warning && node --test .test/prompts.test.mjs"
+  },
+  "dependencies": {
+    "firebase": "13.2.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.7",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}

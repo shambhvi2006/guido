@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Waylo</title>
+  <style>
+    :root { --bg: #0d1b2a; --card: #16283d; --fg: #f5f5f0; --muted: #b3b3ad; --accent: #d9531f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 18px/1.5 system-ui, "Noto Sans Devanagari", "Noto Sans Gurmukhi", sans-serif; }
+    h1 { font-size: 24px; margin: 0 0 12px; }
+    label { display: block; font-size: 20px; margin: 12px 0 6px; }
+    textarea, select { width: 100%; font: inherit; font-size: 20px; padding: 12px; border-radius: 12px; border: 2px solid #2c4664; background: var(--card); color: var(--fg); }
+    textarea { min-height: 96px; resize: vertical; }
+    .row { display: flex; gap: 8px; margin-top: 12px; }
+    button { flex: 1; min-height: 56px; font: inherit; font-size: 20px; border: 0; border-radius: 12px; cursor: pointer; background: var(--accent); color: #fff; }
+    button.secondary { background: #1e3350; }
+    button:disabled { opacity: .5; cursor: default; }
+    #result { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--card); min-height: 64px; font-size: 22px; }
+    #badge { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: #1e3350; font-size: 16px; }
+    #status { margin-top: 8px; color: var(--muted); font-size: 15px; }
+  </style>
+</head>
+<body>
+  <h1>Waylo</h1>
+  <label for="lang">Language / भाषा / ਭਾਸ਼ਾ</label>
+  <select id="lang">
+    <option value="en-IN">English</option>
+    <option value="hi-IN">हिंदी</option>
+    <option value="pa-IN">ਪੰਜਾਬੀ</option>
+  </select>
+  <label for="task" id="taskLabel">What do you want to do on this page?</label>
+  <textarea id="task" placeholder="e.g. find the contact page"></textarea>
+  <div class="row">
+    <button id="go">Go</button>
+    <button id="stop" class="secondary">Stop</button>
+  </div>
+  <div id="result" aria-live="polite"></div>
+  <span id="badge" hidden></span>
+  <div id="status"></div>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

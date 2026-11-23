@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.test/
+src/firebase-config.ts
+.npm-install.log
