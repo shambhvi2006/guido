@@ -21,10 +21,12 @@ object MicHandler {
      * Build a free-form speech recognition intent using the device's current
      * locale (so, e.g., a device set to Hindi gets Hindi recognition).
      */
-    fun buildRecognizerIntent(context: Context): Intent =
+    fun buildRecognizerIntent(context: Context, language: com.waylo.i18n.AppLanguage? = null): Intent =
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toString())
+            // Waylo Hybrid: the user's chosen language (en-IN / hi-IN / pa-IN). If
+            // the phone's recognizer lacks it, it falls back to its default itself.
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, language?.tag ?: Locale.getDefault().toLanguageTag())
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
         }
 

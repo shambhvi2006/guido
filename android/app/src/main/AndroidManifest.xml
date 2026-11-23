@@ -45,6 +45,17 @@
             android:name=".ui.MainActivity"
             android:exported="false" />
 
+        <!-- Help panel: translucent card opened on top of other apps so AI
+             calls run while Waylo is in the foreground (on-device Nano rule). -->
+        <activity
+            android:name=".ui.HelpPanelActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.waylo.hybrid.help"
+            android:theme="@style/Theme.Waylo.HelpPanel"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Accessibility service: reads the UI tree of any app -->
         <service
             android:name=".accessibility.WayloAccessibilityService"

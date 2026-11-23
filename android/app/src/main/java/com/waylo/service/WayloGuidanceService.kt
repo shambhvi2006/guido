@@ -73,6 +73,9 @@ class WayloGuidanceService : Service() {
         speaker = Speaker(this)
         OverlayManager.init(this) // service context — overlay survives leaving the app
         Log.e("WAYLO_DOT", "OverlayManager initialized")
+        // Waylo Hybrid: the bottom-right overlay button now opens the help panel
+        // (HelpPanelActivity), where all AI calls happen in the foreground.
+        OverlayManager.showMicButton { com.waylo.ui.HelpPanelActivity.open(this) }
         // The dot is shown ONLY when GuidanceEngine.start() runs — never on service start.
         // The deprecated correction-flow mic button is no longer shown; its slot
         // on the side is now the red Next button (GuidanceEngine manages it for

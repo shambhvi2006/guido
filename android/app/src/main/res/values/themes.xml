@@ -18,4 +18,16 @@
     <style name="Waylo.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
         <item name="backgroundTint">@color/navy_card</item>
     </style>
+
+    <!-- Help panel: translucent, dimmed, no window animation, sits over other apps. -->
+    <style name="Theme.Waylo.HelpPanel" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/coral</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.4</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:fontFamily">@font/outfit</item>
+    </style>
 </resources>

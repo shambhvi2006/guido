@@ -251,18 +251,10 @@ class MainActivity : AppCompatActivity() {
         startGuidanceService()
         Toast.makeText(this, "Starting guidance for: $task", Toast.LENGTH_SHORT).show()
         RecentTasksStore.addRecent(this, task)
-        GuidanceEngine.start(task) // calls backend, gets real steps
-
-        // Minimize to home so the user can open the target app and follow the
-        // dot. Small delay lets the engine initialize.
-        Handler(Looper.getMainLooper()).postDelayed({
-            startActivity(
-                Intent(Intent.ACTION_MAIN).apply {
-                    addCategory(Intent.CATEGORY_HOME)
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-            )
-        }, 800)
+        // Waylo Hybrid: the AI call happens in the help panel, while Waylo is
+        // still the foreground app (required for on-device Gemini Nano). The
+        // panel then starts guidance and goes to the home screen.
+        HelpPanelActivity.open(this, task = task, autoStart = true, goHome = true)
         refreshActiveStatus()
     }
 

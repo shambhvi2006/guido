@@ -2158,7 +2158,9 @@ object GuidanceEngine {
         currentStepPhase = null
         OverlayManager.hideDot()
         OverlayManager.hideArrow()
-        OverlayManager.hideMicButton()
+        // Waylo Hybrid: the overlay button is now the help-panel entry point,
+        // so it stays (un-suppressed) after a task instead of being torn down.
+        OverlayManager.setMicButtonSuppressed(false)
         OverlayManager.hideNextButton()
         WayloGuidanceService.instance?.speaker?.speak("All done! Task complete.")
         isRunning = false
@@ -2178,6 +2180,9 @@ object GuidanceEngine {
 
     /** Best-effort "what's actually foreground right now", for correction-flow/failure-report payloads. */
     fun getLastKnownForegroundPackage(): String? = lastKnownForegroundPackage
+
+    /** Where the current plan came from (for logs / badge). Set by HelpPanelActivity. */
+    @Volatile var lastPlanSource: com.waylo.ai.AiSource? = null
 
     /**
      * Compact, numbered list of the labels visible on screen right now (from

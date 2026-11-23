@@ -1,0 +1,171 @@
+package com.waylo.ui
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.util.Log
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.waylo.R
+import com.waylo.ai.AiRouter
+import com.waylo.ai.AiSource
+import com.waylo.ai.Step
+import com.waylo.guidance.FinancialAppGuard
+import com.waylo.guidance.GuidanceEngine
+import com.waylo.i18n.AppLanguage
+import com.waylo.service.WayloGuidanceService
+import com.waylo.voice.MicHandler
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * "The help panel": a small translucent Waylo activity opened ON TOP of
+ * whatever app the user is in. Every AI call is made from here, because
+ * on-device Gemini Nano only runs while Waylo is the foreground app.
+ *
+ * Flow (PLAN mode): user speaks/types a task → "Thinking…" → [AiRouter.plan]
+ * → badge shows where the AI ran → panel closes → plan goes to [GuidanceEngine].
+ *
+ * The caller must capture the screen text BEFORE opening the panel (once the
+ * panel is up, the accessibility tree describes Waylo, not the other app).
+ */
+class HelpPanelActivity : AppCompatActivity() {
+
+    companion object {
+        private const val TAG = "WAYLO_AI"
+        const val EXTRA_SCREEN_TEXT = "screen_text"
+        const val EXTRA_APP_PACKAGE = "app_package"
+        const val EXTRA_TASK = "task"
+        const val EXTRA_AUTOSTART = "autostart"
+        const val EXTRA_GO_HOME = "go_home"
+
+        /** Badge shown after the panel closes, so it's visible for a moment. */
+        private const val BADGE_HOLD_MS = 1200L
+
+        /** Open the panel over the current app, snapshotting its screen first. */
+        fun open(context: Context, task: String? = null, autoStart: Boolean = false, goHome: Boolean = false) {
+            val intent = Intent(context, HelpPanelActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(EXTRA_SCREEN_TEXT, GuidanceEngine.currentScreenText())
+                putExtra(EXTRA_APP_PACKAGE, GuidanceEngine.getLastKnownForegroundPackage())
+                task?.let { putExtra(EXTRA_TASK, it) }
+                putExtra(EXTRA_AUTOSTART, autoStart)
+                putExtra(EXTRA_GO_HOME, goHome)
+            }
+            context.startActivity(intent)
+        }
+
+        fun badgeText(context: Context, source: AiSource): String? = when (source) {
+            AiSource.ON_DEVICE -> context.getString(R.string.help_badge_on_device)
+            AiSource.CLOUD -> context.getString(R.string.help_badge_cloud)
+            AiSource.CACHE -> context.getString(R.string.help_badge_remembered)
+            else -> null
+        }
+    }
+
+    private lateinit var input: EditText
+    private lateinit var status: TextView
+    private lateinit var badge: TextView
+    private lateinit var buttons: View
+    private var busy = false
+
+    private val language by lazy { AppLanguage.current(this) }
+
+    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        MicHandler.extractTranscript(result.data)?.let { text ->
+            input.setText(text)
+            submit()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_help_panel)
+        input = findViewById(R.id.help_input)
+        status = findViewById(R.id.help_status)
+        badge = findViewById(R.id.help_badge)
+        buttons = findViewById(R.id.help_buttons)
+
+        // Tapping the dimmed area outside the card closes the panel.
+        findViewById<View>(R.id.help_root).setOnClickListener { if (!busy) finish() }
+        findViewById<Button>(R.id.help_close).setOnClickListener { finish() }
+        findViewById<Button>(R.id.help_go).setOnClickListener { submit() }
+        findViewById<Button>(R.id.help_mic).setOnClickListener {
+            try {
+                speechLauncher.launch(MicHandler.buildRecognizerIntent(this, language))
+            } catch (e: Exception) {
+                Log.w(TAG, "No speech recognizer: ${e.message}")
+            }
+        }
+
+        WayloGuidanceService.start(this) // the overlay + voice live in the service
+
+        intent.getStringExtra(EXTRA_TASK)?.let { input.setText(it) }
+        if (intent.getBooleanExtra(EXTRA_AUTOSTART, false)) submit()
+    }
+
+    private fun speak(text: String) {
+        WayloGuidanceService.instance?.speaker?.speak(text)
+    }
+
+    private fun showStatus(text: String) {
+        status.text = text
+        status.visibility = View.VISIBLE
+    }
+
+    private fun submit() {
+        if (busy) return
+        val task = input.text.toString().trim()
+        if (task.isEmpty()) {
+            showStatus(getString(R.string.help_empty)); speak(getString(R.string.help_empty)); return
+        }
+        if (FinancialAppGuard.mentionsFinancialApp(task)) {
+            val msg = FinancialAppGuard.refusalMessage()
+            showStatus(msg); speak(msg); return
+        }
+        val screenText = intent.getStringExtra(EXTRA_SCREEN_TEXT).orEmpty()
+        val appPackage = intent.getStringExtra(EXTRA_APP_PACKAGE)
+
+        busy = true
+        buttons.visibility = View.GONE
+        showStatus(getString(R.string.help_thinking))
+
+        lifecycleScope.launch {
+            val result = AiRouter.plan(task, screenText, language)
+            val steps = result.value
+            when {
+                result.source == AiSource.NOT_CONFIGURED -> fail(getString(R.string.help_not_configured))
+                steps.isNullOrEmpty() -> fail(getString(R.string.help_failed))
+                else -> startGuidance(task, steps, appPackage, result.source)
+            }
+        }
+    }
+
+    private fun fail(message: String) {
+        busy = false
+        buttons.visibility = View.VISIBLE
+        showStatus(message)
+        speak(message)
+    }
+
+    private suspend fun startGuidance(task: String, steps: List<Step>, appPackage: String?, source: AiSource) {
+        badgeText(this, source)?.let { badge.text = it; badge.visibility = View.VISIBLE }
+        showStatus(getString(R.string.help_got_it))
+        delay(BADGE_HOLD_MS)
+        GuidanceEngine.lastPlanSource = source
+        GuidanceEngine.start(task, steps, appPackage, null)
+        if (intent.getBooleanExtra(EXTRA_GO_HOME, false)) {
+            startActivity(Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            })
+        }
+        finish()
+        overridePendingTransition(0, 0)
+    }
+}
