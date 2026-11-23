@@ -2178,6 +2178,19 @@ object GuidanceEngine {
         OverlayManager.hideNextButton()
         AmbiguityFlow.reset()
         WayloGuidanceService.instance?.speaker?.speak("All done! Task complete.")
+        // Waylo Hybrid: remember plans that worked (on-device only).
+        // TODO(firestore): optionally share successful plans across users.
+        val key = planCacheKey
+        val finishedSteps = steps
+        planCacheKey = null
+        WayloGuidanceService.instance?.let { svc ->
+            if (key != null && key.task == currentTask && lastPlanSource != com.waylo.ai.AiSource.CACHE) {
+                scope.launch(Dispatchers.IO) {
+                    com.waylo.data.PlanCache.get(svc).put(key.task, key.language, key.appPackage, finishedSteps)
+                    Log.i(com.waylo.data.PlanCache.TAG, "SAVED '${key.task}' (${finishedSteps.size} steps)")
+                }
+            }
+        }
         isRunning = false
         Log.e(TAG, "Task complete: '$currentTask'")
         RunReport.endRun("completed")
@@ -2198,6 +2211,10 @@ object GuidanceEngine {
 
     /** Where the current plan came from (for logs / badge). Set by HelpPanelActivity. */
     @Volatile var lastPlanSource: com.waylo.ai.AiSource? = null
+
+    /** How to file the current plan in PlanCache if the task completes. */
+    data class PlanCacheKey(val task: String, val language: com.waylo.i18n.AppLanguage, val appPackage: String?)
+    @Volatile var planCacheKey: PlanCacheKey? = null
 
     /**
      * Compact, numbered list of the labels visible on screen right now (from

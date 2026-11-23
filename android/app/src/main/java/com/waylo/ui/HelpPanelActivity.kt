@@ -22,7 +22,10 @@ import com.waylo.guidance.GuidanceEngine
 import com.waylo.i18n.AppLanguage
 import com.waylo.service.WayloGuidanceService
 import com.waylo.voice.MicHandler
+import com.waylo.data.PlanCache
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 /**
@@ -196,6 +199,14 @@ class HelpPanelActivity : AppCompatActivity() {
         showStatus(getString(R.string.help_thinking))
 
         lifecycleScope.launch {
+            // On-device memory first: a plan that worked before for this task,
+            // language and app needs no AI call at all.
+            val cached = withContext(Dispatchers.IO) { PlanCache.get(this@HelpPanelActivity).get(task, language, appPackage) }
+            if (cached != null) {
+                Log.i(PlanCache.TAG, "HIT -> using remembered plan (${cached.size} steps)")
+                startGuidance(task, cached, appPackage, AiSource.CACHE)
+                return@launch
+            }
             val result = AiRouter.plan(task, screenText, language)
             val steps = result.value
             when {
@@ -218,6 +229,8 @@ class HelpPanelActivity : AppCompatActivity() {
         showStatus(getString(R.string.help_got_it))
         delay(BADGE_HOLD_MS)
         GuidanceEngine.lastPlanSource = source
+        // Saved to PlanCache only if the task completes (see GuidanceEngine.taskComplete).
+        GuidanceEngine.planCacheKey = GuidanceEngine.PlanCacheKey(task, language, appPackage)
         GuidanceEngine.start(task, steps, appPackage, null)
         if (intent.getBooleanExtra(EXTRA_GO_HOME, false)) {
             startActivity(Intent(Intent.ACTION_MAIN).apply {
