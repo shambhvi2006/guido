@@ -138,4 +138,12 @@
     <string name="settings_title">सेटिंग्स</string>
     <string name="settings_letgo">सीखने पर कम बोलूँ</string>
     <string name="settings_letgo_desc">कोई काम कुछ बार करने के बाद गाइडो कम बोलता है और पहले आपको ख़ुद करने देता है।</string>
+
+    <!-- Caregiver link (session 2) — MACHINE-WRITTEN, needs native review -->
+    <string name="family_connect">👪 परिवार के सदस्य को जोड़ें</string>
+    <string name="family_working">कोड बना रहा हूँ…</string>
+    <string name="family_code">आपका कोड %1$s है। परिवार के सदस्य से इसे गाइडो फ़ैमिली पेज पर लिखने को कहें। यह 15 मिनट तक चलेगा।</string>
+    <string name="family_failed">अभी कोड नहीं बन पाया। कृपया इंटरनेट देखें और फिर कोशिश करें।</string>
+    <string name="family_linked">परिवार का सदस्य आपके काम देख सकता है (आपकी स्क्रीन नहीं)।</string>
+    <string name="family_disconnect">इस फ़ोन पर साझा करना बंद करें</string>
 </resources>

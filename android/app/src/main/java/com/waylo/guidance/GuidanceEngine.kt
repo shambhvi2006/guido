@@ -1,5 +1,8 @@
 package com.waylo.guidance
 
+import com.waylo.family.FamilyEvents
+import com.waylo.family.FamilyLink
+
 import com.waylo.R
 
 import com.waylo.diagnostics.RunReport
@@ -331,6 +334,16 @@ object GuidanceEngine {
         return (Familiarity.TRY_FIRST_DELAY_MS - (SystemClock.elapsedRealtime() - stepShownAt)).coerceAtLeast(0L)
     }
 
+    private const val STUCK_AFTER_MS = 60_000L
+
+    /** Tell the family dashboard the user is stuck on the current task. */
+    fun reportStuck() {
+        if (!isRunning) return
+        WayloGuidanceService.instance?.let { svc ->
+            FamilyLink.log(svc, FamilyEvents.STUCK, currentTask, currentAppName ?: currentAppPackage)
+        }
+    }
+
     fun start(task: String, stepList: List<Step>, appPackage: String? = null, appName: String? = null) {
         if (stepList.isEmpty()) {
             Log.e(TAG, "start() called with no steps.")
@@ -359,6 +372,9 @@ object GuidanceEngine {
             if (familiarityLevel == Familiarity.Level.TRY_FIRST && Familiarity.takeTryYourselfAnnouncement(svc, familiarityKey!!)) {
                 svc.speaker.speakQueued(t(R.string.letgo_try_yourself))
             }
+        }
+        WayloGuidanceService.instance?.let { svc ->
+            FamilyLink.log(svc, FamilyEvents.TASK_STARTED, task, appName ?: appPackage, lastPlanSource)
         }
         OverlayManager.showNextButton { manualAdvance() }
         executeStep(0)
@@ -550,6 +566,11 @@ object GuidanceEngine {
         }
 
         stepShownAt = SystemClock.elapsedRealtime()
+        // Caregiver feed: no progress on this step for a minute = "stuck" (once per step).
+        launchInStep {
+            kotlinx.coroutines.delay(STUCK_AFTER_MS)
+            if (isRunning && currentIndex == index) reportStuck()
+        }
         dotShownAt = 0L
         currentStepPhase = StepPhase.LOCATING
         currentVerification = verificationFor(index, step)
@@ -2230,6 +2251,9 @@ object GuidanceEngine {
             }
         }
         familiarityKey = null
+        WayloGuidanceService.instance?.let { svc ->
+            FamilyLink.log(svc, FamilyEvents.TASK_COMPLETED, currentTask, currentAppName ?: currentAppPackage, lastPlanSource)
+        }
         // Waylo Hybrid: remember plans that worked (on-device only).
         // TODO(firestore): optionally share successful plans across users.
         val key = planCacheKey

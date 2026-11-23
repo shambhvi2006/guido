@@ -107,6 +107,9 @@ dependencies {
     // On-device SDK is not in the BoM yet (beta).
     implementation("com.google.firebase:firebase-ai-ondevice:16.0.0-beta08")
     implementation("com.google.firebase:firebase-appcheck-debug")
+    // Caregiver feed: anonymous auth + Firestore (BoM-managed)
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
 
     // AndroidX core
     // CameraX for "Read this to me" (photo kept in memory only)
@@ -133,6 +136,7 @@ dependencies {
     // Kotlin Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
 
     // Unit + instrumentation testing
     testImplementation("junit:junit:4.13.2")

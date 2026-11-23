@@ -276,8 +276,11 @@ class HelpPanelActivity : AppCompatActivity() {
         if (v.risk == ScamShield.Risk.DANGER) onScamWarning()
     }
 
-    /** Hook for the caregiver feed (Task 6). */
-    private fun onScamWarning() {}
+    /** Caregiver feed: only the event type and the app's package — never the screen text. */
+    private fun onScamWarning() {
+        com.waylo.family.FamilyLink.log(this, com.waylo.family.FamilyEvents.SCAM_WARNING, null,
+            intent.getStringExtra(EXTRA_APP_PACKAGE))
+    }
 
     /**
      * Screenshot of the app under the panel: hide our card and dim, wait a

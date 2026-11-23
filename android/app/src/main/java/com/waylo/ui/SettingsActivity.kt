@@ -10,6 +10,8 @@ import android.widget.ScrollView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.waylo.R
 import com.waylo.guidance.Familiarity
 
@@ -48,7 +50,33 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /** Further sections (speech speed, family) are added here. */
-    private fun addMoreSettings() {}
+    private fun addMoreSettings() {
+        addFamilySection()
+    }
+
+    /** "Connect a family member": a 6-digit code for the family dashboard. */
+    private fun addFamilySection() {
+        val info = GuidoUi.text(this, if (com.waylo.family.FamilyLink.isLinked(this)) getString(R.string.family_linked) else "", 22f)
+        val connect = GuidoUi.button(this, getString(R.string.family_connect)) { btn ->
+            btn.isEnabled = false
+            info.text = getString(R.string.family_working)
+            lifecycleScope.launch {
+                val code = com.waylo.family.FamilyLink.createPairCode(this@SettingsActivity)
+                btn.isEnabled = true
+                info.text = if (code != null) {
+                    getString(R.string.family_code, code.chunked(3).joinToString(" "))
+                } else getString(R.string.family_failed)
+                info.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (code != null) 26f else 22f)
+            }
+        }
+        val disconnect = GuidoUi.button(this, getString(R.string.family_disconnect), R.color.navy_elevated) {
+            com.waylo.family.FamilyLink.unlink(this)
+            info.text = ""
+        }
+        column.addView(connect.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = GuidoUi.dp(context, 24) })
+        column.addView(info)
+        column.addView(disconnect)
+    }
 
     fun switchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = SwitchCompat(this).apply {
         text = label

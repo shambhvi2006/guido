@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// Guido caregiver feed.
+//   pairCodes/{code}                   {familyId, expiresAt}   created by the phone
+//   families/{familyId}/members/{uid}  {role, code?, joinedAt} who may read/write
+//   families/{familyId}/events/{id}    {type, task, app, language, ai, at}
+// familyId is the phone's anonymous Firebase Auth uid.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    function isMember(familyId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid));
+    }
+
+    // A pairing code: only the phone that owns the family may create or delete it.
+    // Anyone signed in may read ONE code by its exact id (no listing), to join.
+    match /pairCodes/{code} {
+      allow create: if signedIn()
+        && request.resource.data.familyId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['familyId', 'expiresAt'])
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt < request.time + duration.value(16, 'm');
+      allow get: if signedIn();
+      allow list: if false;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.familyId == request.auth.uid;
+    }
+
+    match /families/{familyId}/members/{uid} {
+      // The phone adds itself (familyId is its own uid); a family member adds
+      // themself by quoting an unexpired code that points at this family.
+      allow create: if signedIn() && uid == request.auth.uid && (
+        familyId == request.auth.uid ||
+        (
+          request.resource.data.code is string &&
+          get(/databases/$(database)/documents/pairCodes/$(request.resource.data.code)).data.familyId == familyId &&
+          get(/databases/$(database)/documents/pairCodes/$(request.resource.data.code)).data.expiresAt > request.time
+        )
+      );
+      allow read: if isMember(familyId);
+      allow update: if false;
+      // The phone can remove anyone; a member can remove themself.
+      allow delete: if signedIn() && (familyId == request.auth.uid || uid == request.auth.uid);
+    }
+
+    match /families/{familyId}/events/{eventId} {
+      allow read: if isMember(familyId);
+      allow create: if isMember(familyId)
+        && request.resource.data.keys().hasOnly(['type', 'task', 'app', 'language', 'ai', 'at'])
+        && request.resource.data.type in ['task_started', 'task_completed', 'stuck', 'scam_warning']
+        && request.resource.data.task is string && request.resource.data.task.size() <= 120
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

@@ -186,4 +186,12 @@
     <string name="settings_title">Settings</string>
     <string name="settings_letgo">Step back as I learn</string>
     <string name="settings_letgo_desc">After you have done a task a few times, Guido says less and lets you try first.</string>
+
+    <!-- Caregiver link (session 2) -->
+    <string name="family_connect">👪 Connect a family member</string>
+    <string name="family_working">Making a code…</string>
+    <string name="family_code">Your code is %1$s. Ask your family member to type it on the Guido family page. It works for 15 minutes.</string>
+    <string name="family_failed">Couldn\'t make a code right now. Please check the internet and try again.</string>
+    <string name="family_linked">A family member can see your tasks (not your screen).</string>
+    <string name="family_disconnect">Stop sharing on this phone</string>
 </resources>

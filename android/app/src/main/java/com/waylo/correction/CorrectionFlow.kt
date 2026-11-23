@@ -83,6 +83,7 @@ object CorrectionFlow {
         }
         state = State.LISTENING
         pendingCorrectionText = null
+        com.waylo.guidance.GuidanceEngine.reportStuck() // the user is asking for help
         WayloGuidanceService.instance?.speaker?.speak(com.waylo.i18n.AppLanguage.string(context, R.string.g_what_went_wrong))
         scope.launch {
             delay(LISTEN_START_DELAY_MS)

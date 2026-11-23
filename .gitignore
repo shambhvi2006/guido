@@ -69,3 +69,6 @@ android/local.properties
 android/app/google-services.json
 chrome-extension/src/firebase-config.ts
 chrome-extension/dist/
+dashboard/src/firebase-config.ts
+dashboard/node_modules/
+dashboard/dist/

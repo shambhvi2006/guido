@@ -138,4 +138,12 @@
     <string name="settings_title">ਸੈਟਿੰਗਾਂ</string>
     <string name="settings_letgo">ਸਿੱਖਣ ਤੇ ਘੱਟ ਬੋਲਾਂ</string>
     <string name="settings_letgo_desc">ਕੋਈ ਕੰਮ ਕੁਝ ਵਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ ਗਾਈਡੋ ਘੱਟ ਬੋਲਦਾ ਹੈ ਅਤੇ ਪਹਿਲਾਂ ਤੁਹਾਨੂੰ ਆਪ ਕਰਨ ਦਿੰਦਾ ਹੈ।</string>
+
+    <!-- Caregiver link (session 2) — MACHINE-WRITTEN, needs native review -->
+    <string name="family_connect">👪 ਪਰਿਵਾਰ ਦੇ ਜੀਅ ਨੂੰ ਜੋੜੋ</string>
+    <string name="family_working">ਕੋਡ ਬਣਾ ਰਿਹਾ ਹਾਂ…</string>
+    <string name="family_code">ਤੁਹਾਡਾ ਕੋਡ %1$s ਹੈ। ਪਰਿਵਾਰ ਦੇ ਜੀਅ ਨੂੰ ਇਹ ਗਾਈਡੋ ਫ਼ੈਮਿਲੀ ਪੇਜ ਉੱਤੇ ਲਿਖਣ ਲਈ ਕਹੋ। ਇਹ 15 ਮਿੰਟ ਚੱਲੇਗਾ।</string>
+    <string name="family_failed">ਹੁਣੇ ਕੋਡ ਨਹੀਂ ਬਣ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਇੰਟਰਨੈੱਟ ਵੇਖੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="family_linked">ਪਰਿਵਾਰ ਦਾ ਜੀਅ ਤੁਹਾਡੇ ਕੰਮ ਵੇਖ ਸਕਦਾ ਹੈ (ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ ਨਹੀਂ)।</string>
+    <string name="family_disconnect">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸਾਂਝਾ ਕਰਨਾ ਬੰਦ ਕਰੋ</string>
 </resources>
