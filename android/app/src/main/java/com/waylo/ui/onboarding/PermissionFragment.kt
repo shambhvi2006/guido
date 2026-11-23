@@ -53,7 +53,14 @@ class PermissionFragment : Fragment() {
         binding.btnAction.setOnClickListener {
             when (type) {
                 PermType.OVERLAY -> PermissionManager.openOverlaySettings(requireContext())
-                PermType.ACCESSIBILITY -> PermissionManager.openAccessibilitySettings(requireContext())
+                PermType.ACCESSIBILITY ->
+                    // Android 13+: sideloaded installs must "Allow restricted
+                    // settings" first — show the 3-step guide.
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                        startActivity(android.content.Intent(requireContext(), com.waylo.ui.RestrictedSettingsActivity::class.java))
+                    } else {
+                        PermissionManager.openAccessibilitySettings(requireContext())
+                    }
                 PermType.CAPTURE -> ScreenCaptureManager.requestPermission(requireActivity())
             }
         }
