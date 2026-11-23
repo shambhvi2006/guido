@@ -145,6 +145,22 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/taskCard" />
 
+    <Button
+        android:id="@+id/btnSettings"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginTop="8dp"
+        android:minHeight="64dp"
+        android:text="@string/settings_button"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textSize="20sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnReadToMe" />
+
     <!-- Recent header (shown once the user has at least one real recent task) -->
     <TextView
         android:id="@+id/recentHeader"
@@ -159,7 +175,7 @@
         android:textColor="@color/white_50"
         android:textSize="12sp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/btnReadToMe" />
+        app:layout_constraintTop_toBottomOf="@id/btnSettings" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recentList"
@@ -180,7 +196,7 @@
         android:orientation="vertical"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/btnReadToMe">
+        app:layout_constraintTop_toBottomOf="@id/btnSettings">
 
         <TextView
             android:layout_width="wrap_content"

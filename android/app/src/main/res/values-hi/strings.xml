@@ -131,4 +131,11 @@
     <string name="safe_local_do">कुछ भी साझा न करें। इसे बंद करें और परिवार के किसी सदस्य को फ़ोन करें।</string>
     <string name="safe_unknown">मैं यह स्क्रीन जाँच नहीं पाया। अगर कोई OTP, PIN या बैंक की जानकारी माँगे, तो न दें।</string>
     <string name="close">बंद करें</string>
+
+    <!-- Learns to let go + Settings (session 2) — MACHINE-WRITTEN, needs native review -->
+    <string name="letgo_try_yourself">आप यह पहले कर चुके हैं — ख़ुद करके देखिए। ज़रूरत हो तो मैं दिखा दूँगा।</string>
+    <string name="settings_button">⚙️ सेटिंग्स</string>
+    <string name="settings_title">सेटिंग्स</string>
+    <string name="settings_letgo">सीखने पर कम बोलूँ</string>
+    <string name="settings_letgo_desc">कोई काम कुछ बार करने के बाद गाइडो कम बोलता है और पहले आपको ख़ुद करने देता है।</string>
 </resources>

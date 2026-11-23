@@ -179,4 +179,11 @@
     <string name="safe_local_do">Do not share anything. Close this and call a family member.</string>
     <string name="safe_unknown">I couldn\'t check this screen. If anyone asks for an OTP, PIN or bank details, do not share them.</string>
     <string name="close">Close</string>
+
+    <!-- Learns to let go + Settings (session 2) -->
+    <string name="letgo_try_yourself">You\'ve done this before — try it yourself. I\'ll show you if you need me.</string>
+    <string name="settings_button">⚙️ Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_letgo">Step back as I learn</string>
+    <string name="settings_letgo_desc">After you have done a task a few times, Guido says less and lets you try first.</string>
 </resources>

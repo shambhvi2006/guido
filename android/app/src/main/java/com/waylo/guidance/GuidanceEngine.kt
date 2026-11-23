@@ -321,6 +321,16 @@ object GuidanceEngine {
      * the backend-resolved target app (from the enriched /plan response), if
      * known; null for demo tasks or older/cached plans.
      */
+    /** "Learns to let go" — see [Familiarity]. Set in [start]. */
+    @Volatile private var familiarityLevel: Familiarity.Level = Familiarity.Level.FULL
+    @Volatile private var familiarityKey: String? = null
+
+    /** Milliseconds the dot must still wait on this step (TRY_FIRST level only). */
+    private fun dotDelayRemainingMs(): Long {
+        if (familiarityLevel != Familiarity.Level.TRY_FIRST) return 0L
+        return (Familiarity.TRY_FIRST_DELAY_MS - (SystemClock.elapsedRealtime() - stepShownAt)).coerceAtLeast(0L)
+    }
+
     fun start(task: String, stepList: List<Step>, appPackage: String? = null, appName: String? = null) {
         if (stepList.isEmpty()) {
             Log.e(TAG, "start() called with no steps.")
@@ -342,6 +352,14 @@ object GuidanceEngine {
             RunReport.startRun(svc, sessionId, task, stepList, appPackage, appName)
         }
         appOpenNextPromptSpoken = false
+        WayloGuidanceService.instance?.let { svc ->
+            familiarityKey = Familiarity.key(task, appPackage)
+            familiarityLevel = Familiarity.level(svc, familiarityKey!!)
+            Log.i(Familiarity.TAG, "task='$task' level=$familiarityLevel completedBefore=${Familiarity.completedCount(svc, familiarityKey!!)}")
+            if (familiarityLevel == Familiarity.Level.TRY_FIRST && Familiarity.takeTryYourselfAnnouncement(svc, familiarityKey!!)) {
+                svc.speaker.speakQueued(t(R.string.letgo_try_yourself))
+            }
+        }
         OverlayManager.showNextButton { manualAdvance() }
         executeStep(0)
         announceNextButtonOnce()
@@ -506,7 +524,11 @@ object GuidanceEngine {
         )
 
         val spoken = shortLabel(step.instruction)
-        WayloGuidanceService.instance?.speaker?.speak(step.instruction)
+        when (familiarityLevel) {
+            Familiarity.Level.FULL -> WayloGuidanceService.instance?.speaker?.speak(step.instruction)
+            Familiarity.Level.SHORT -> WayloGuidanceService.instance?.speaker?.speak(spoken)
+            Familiarity.Level.TRY_FIRST -> Unit // silent: the short phrase comes with the dot, after a pause
+        }
 
         // A dot placed for a PREVIOUS step (or one that never got confirmed)
         // must never linger into this step's search — e.g. if this step's
@@ -1091,7 +1113,20 @@ object GuidanceEngine {
         // boxing the wrong element.
         OverlayManager.hideArrow()
         val drawBox = shouldDrawBoxFor(result)
-        if (drawBox) {
+        val wait = dotDelayRemainingMs()
+        if (drawBox && wait > 0L) {
+            // "Try it yourself first": hold the dot back; if the user taps the
+            // right thing meanwhile, the step advances and this never shows.
+            OverlayManager.hideDot()
+            Log.i(Familiarity.TAG, "step ${index + 1}: holding dot ${wait}ms")
+            launchInStep {
+                kotlinx.coroutines.delay(wait)
+                if (isRunning && currentIndex == index) {
+                    OverlayManager.showDotAtResult(result, spoken)
+                    WayloGuidanceService.instance?.speaker?.speak(spoken)
+                }
+            }
+        } else if (drawBox) {
             OverlayManager.showDotAtResult(result, spoken)
         } else {
             OverlayManager.hideDot()
@@ -1184,7 +1219,7 @@ object GuidanceEngine {
                     val drawBox = shouldDrawBoxFor(fresh)
                     Log.e(TAG, "revalidatePlacement: step $index's best target moved to (${fresh.x},${fresh.y}) — drawBox=$drawBox.")
                     WayloVerify.d("REVALIDATE | stepIndex=$index | stillValid=true | newTopScore=${fresh.confidence} | reason=moved_dot | drawn=$drawBox")
-                    if (drawBox) {
+                    if (drawBox && dotDelayRemainingMs() == 0L) {
                         OverlayManager.showDotAtResult(fresh, shortLabel(step.instruction))
                         placedResult = fresh
                     } else {
@@ -2188,6 +2223,13 @@ object GuidanceEngine {
         OverlayManager.hideNextButton()
         AmbiguityFlow.reset()
         WayloGuidanceService.instance?.speaker?.speak(t(R.string.g_all_done))
+        WayloGuidanceService.instance?.let { svc ->
+            familiarityKey?.let { k ->
+                val n = Familiarity.recordCompleted(svc, k)
+                Log.i(Familiarity.TAG, "completed '$k' -> $n runs")
+            }
+        }
+        familiarityKey = null
         // Waylo Hybrid: remember plans that worked (on-device only).
         // TODO(firestore): optionally share successful plans across users.
         val key = planCacheKey
