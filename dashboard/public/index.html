@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guido Family</title>
+  <style>
+    :root { --bg:#f6f4ef; --fg:#14202e; --card:#ffffff; --muted:#5a6b82; --red:#c62828; --amber:#b26a00; --green:#2e7d32; --line:#e2ddd3; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#0d1b2a; --fg:#f5f5f0; --card:#16283d; --muted:#a9b6c6; --red:#ff6b6b; --amber:#ffb74d; --green:#66bb6a; --line:#24384f; } }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--fg); font: 20px/1.45 system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+    h1 { font-size: 34px; margin: 0 0 4px; } h2 { font-size: 24px; margin: 32px 0 12px; }
+    #status { color: var(--muted); margin: 0 0 16px; }
+    form { display:flex; gap:12px; flex-wrap:wrap; }
+    input { font-size: 32px; letter-spacing: 6px; width: 9ch; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--fg); }
+    button { font-size: 22px; min-height: 64px; padding: 0 24px; border-radius: 12px; border: 0; background: #d9531f; color: #fff; cursor: pointer; }
+    .card { background: var(--card); border-radius: 16px; padding: 18px 20px; margin: 0 0 12px; font-size: 24px; border-left: 8px solid var(--line); }
+    .card small { display:block; font-size: 16px; color: var(--muted); margin-top: 6px; }
+    .stuck { border-left-color: var(--amber); } .scam_warning { border-left-color: var(--red); color: var(--red); font-weight: 600; }
+    .task_completed { border-left-color: var(--green); }
+    ul { font-size: 24px; padding-left: 28px; } .link { background: transparent; color: var(--muted); font-size: 18px; min-height: 48px; padding: 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Guido Family</h1>
+  <p id="status">Starting…</p>
+  <section id="pair">
+    <form id="pair-form">
+      <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="123456" aria-label="6-digit code">
+      <button type="submit">Connect</button>
+    </form>
+  </section>
+  <section id="feed" hidden>
+    <h2>Needs attention</h2>
+    <div id="alerts"></div>
+    <h2>Done today</h2>
+    <p id="done-empty">Nothing finished yet today.</p>
+    <ul id="done"></ul>
+    <h2>Everything</h2>
+    <div id="all"></div>
+    <button id="forget" class="link" type="button">Disconnect this browser</button>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

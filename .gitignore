@@ -72,3 +72,5 @@ chrome-extension/dist/
 dashboard/src/firebase-config.ts
 dashboard/node_modules/
 dashboard/dist/
+dashboard/.test/
+chrome-extension/.test/
