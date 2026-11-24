@@ -45,7 +45,7 @@
     <string name="main_prompt_label">What would you like to do?</string>
     <string name="main_task_hint">Describe the task…</string>
     <string name="main_mic_content_description">Speak your task</string>
-    <string name="main_start_guidance">Start Guidance →</string>
+    <string name="main_start_guidance">🤝 Help me with my phone</string>
     <string name="main_recent">Recent</string>
     <string name="main_active">Guido is active</string>
     <string name="main_inactive">Guido is inactive</string>
@@ -205,4 +205,7 @@
 
     <!-- Scam check amber (session 3) -->
     <string name="safe_careful_local">Be careful: never share this with anyone who calls or messages you.</string>
+
+    <!-- Home Is this safe? (session 3) -->
+    <string name="safe_paste_hint">Paste or type the message you want to check</string>
 </resources>

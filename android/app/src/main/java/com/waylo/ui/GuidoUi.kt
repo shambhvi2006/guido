@@ -34,7 +34,7 @@ object GuidoUi {
             text = value
             isAllCaps = false
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-            setTextColor(ContextCompat.getColor(context, R.color.white))
+            setTextColor(ContextCompat.getColor(context, if (colorRes == R.color.coral || colorRes == R.color.guido_accent) R.color.guido_on_accent else R.color.white))
             backgroundTintList = ContextCompat.getColorStateList(context, colorRes)
             minHeight = dp(context, 72)
             minimumHeight = dp(context, 72)

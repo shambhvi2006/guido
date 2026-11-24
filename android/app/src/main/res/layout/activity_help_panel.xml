@@ -90,7 +90,7 @@
                 android:layout_weight="1"
                 android:backgroundTint="@color/coral"
                 android:text="@string/help_speak"
-                android:textColor="@color/white"
+                android:textColor="@color/guido_on_accent"
                 android:textSize="22sp" />
 
             <Button

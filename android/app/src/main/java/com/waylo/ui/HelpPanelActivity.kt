@@ -54,6 +54,7 @@ class HelpPanelActivity : AppCompatActivity() {
         const val EXTRA_MODE = "mode"
         const val MODE_PICK = "pick"
         const val MODE_RELAY = "relay"
+        const val MODE_SAFE_PASTE = "safe_paste"
 
         /** Badge shown after the panel closes, so it's visible for a moment. */
         private const val BADGE_HOLD_MS = 1200L
@@ -85,6 +86,14 @@ class HelpPanelActivity : AppCompatActivity() {
             context.startActivity(Intent(context, HelpPanelActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra(EXTRA_MODE, MODE_RELAY)
+            })
+        }
+
+        /** Home screen "Is this safe?": paste or type a message to check. */
+        fun openSafePaste(context: Context) {
+            context.startActivity(Intent(context, HelpPanelActivity::class.java).apply {
+                if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(EXTRA_MODE, MODE_SAFE_PASTE)
             })
         }
 
@@ -139,6 +148,7 @@ class HelpPanelActivity : AppCompatActivity() {
         when (intent.getStringExtra(EXTRA_MODE)) {
             MODE_PICK -> { startPick(); return }
             MODE_RELAY -> { startRelay(); return }
+            MODE_SAFE_PASTE -> { startSafePaste(); return }
         }
         intent.getStringExtra(EXTRA_TASK)?.let { input.setText(it) }
         if (intent.getBooleanExtra(EXTRA_AUTOSTART, false)) submit()
@@ -221,9 +231,26 @@ class HelpPanelActivity : AppCompatActivity() {
      * when the text is very short). Result: a big green / amber / red card,
      * spoken aloud.
      */
-    private fun checkSafety() {
+    private fun startSafePaste() {
+        findViewById<TextView>(R.id.help_title).text = getString(R.string.safe_button)
+        findViewById<View>(R.id.help_tools).visibility = View.GONE
+        findViewById<View>(R.id.help_mic).visibility = View.GONE
+        input.hint = getString(R.string.safe_paste_hint)
+        input.minLines = 3
+        // Pre-fill from the clipboard if it holds text (the user copied the SMS).
+        (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip
+            ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
+            ?.takeIf { it.isNotBlank() }?.let { input.setText(it) }
+        findViewById<Button>(R.id.help_go).setOnClickListener {
+            val text = input.text.toString().trim()
+            if (text.isEmpty()) { showStatus(getString(R.string.safe_paste_hint)); return@setOnClickListener }
+            checkSafety(text)
+        }
+    }
+
+    private fun checkSafety(pasted: String? = null) {
         if (busy) return
-        val screenText = intent.getStringExtra(EXTRA_SCREEN_TEXT).orEmpty()
+        val screenText = pasted ?: intent.getStringExtra(EXTRA_SCREEN_TEXT).orEmpty()
         input.visibility = View.GONE
         buttons.visibility = View.GONE
         findViewById<View>(R.id.help_tools).visibility = View.GONE
@@ -249,7 +276,7 @@ class HelpPanelActivity : AppCompatActivity() {
         busy = true
         showStatus(getString(R.string.safe_checking))
         lifecycleScope.launch {
-            val screenshot = if (screenText.trim().length < ScamShield.SHORT_TEXT_CHARS) captureBehindPanel() else null
+            val screenshot = if (pasted == null && screenText.trim().length < ScamShield.SHORT_TEXT_CHARS) captureBehindPanel() else null
             val r = try {
                 AiRouter.explain(ScamShield.prompt(screenText, language, screenshot != null), screenshot, language)
             } finally {

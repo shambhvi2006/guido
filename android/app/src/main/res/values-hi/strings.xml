@@ -35,7 +35,7 @@
     <string name="main_prompt_label">आप क्या करना चाहते हैं?</string>
     <string name="main_task_hint">काम बताइए…</string>
     <string name="main_mic_content_description">बोलकर बताइए</string>
-    <string name="main_start_guidance">शुरू करें →</string>
+    <string name="main_start_guidance">🤝 मेरे फ़ोन में मदद करो</string>
     <string name="main_recent">हाल के काम</string>
     <string name="main_active">गाइडो चालू है</string>
     <string name="main_inactive">गाइडो बंद है</string>
@@ -157,4 +157,7 @@
 
     <!-- Scam check amber (session 3) — MACHINE-WRITTEN, needs native review -->
     <string name="safe_careful_local">सावधान रहें: जो भी आपको फ़ोन या मैसेज करे, उसके साथ यह कभी साझा न करें।</string>
+
+    <!-- Home Is this safe? (session 3) — MACHINE-WRITTEN, needs native review -->
+    <string name="safe_paste_hint">जिस मैसेज को जाँचना है, उसे यहाँ पेस्ट करें या लिखें</string>
 </resources>

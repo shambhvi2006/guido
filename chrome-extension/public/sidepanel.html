@@ -5,29 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Guido</title>
   <style>
-    :root { --bg: #0d1b2a; --card: #16283d; --fg: #f5f5f0; --muted: #b3b3ad; --accent: #d9531f; }
+    /* Guido design tokens — same values as android/app/src/main/res/values/colors.xml and the dashboard. */
+    :root { --bg: #16212E; --card: #22303F; --elevated: #2C3D50; --fg: #FFF8F0; --muted: #C9C2B8;
+            --accent: #F28C28; --on-accent: #1A1206; --dot: #E53935; --radius: 16px;
+            --text: 20px; --text-l: 24px; --text-xl: 30px; }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 18px/1.5 system-ui, "Noto Sans Devanagari", "Noto Sans Gurmukhi", sans-serif; }
-    h1 { font-size: 24px; margin: 0 0 12px; }
-    label { display: block; font-size: 20px; margin: 12px 0 6px; }
-    textarea, select { width: 100%; font: inherit; font-size: 20px; padding: 12px; border-radius: 12px; border: 2px solid #2c4664; background: var(--card); color: var(--fg); }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: var(--text)/1.5 system-ui, "Noto Sans Devanagari", "Noto Sans Gurmukhi", sans-serif; }
+    h1 { font-size: var(--text-xl); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+    h1::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 6px rgba(255,248,240,.25); }
+    label { display: block; font-size: var(--text); margin: 12px 0 6px; }
+    textarea, select { width: 100%; font: inherit; font-size: var(--text); padding: 12px; border-radius: var(--radius); border: 2px solid var(--elevated); background: var(--card); color: var(--fg); }
     textarea { min-height: 96px; resize: vertical; }
+    textarea:focus, select:focus, input:focus { outline: 3px solid var(--accent); }
     .row { display: flex; gap: 8px; margin-top: 12px; }
-    button { flex: 1; min-height: 56px; font: inherit; font-size: 20px; border: 0; border-radius: 12px; cursor: pointer; background: var(--accent); color: #fff; }
-    button.secondary { background: #1e3350; }
+    button { flex: 1; min-height: 64px; font: inherit; font-size: var(--text); font-weight: 600; border: 0; border-radius: var(--radius); cursor: pointer; background: var(--accent); color: var(--on-accent); }
+    button.secondary { background: var(--card); color: var(--fg); border: 2px solid rgba(242,140,40,.5); font-weight: 500; }
     button:disabled { opacity: .5; cursor: default; }
-    #result { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--card); min-height: 64px; font-size: 22px; }
-    #badge { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: #1e3350; font-size: 16px; }
+    #result { margin-top: 16px; padding: 16px; border-radius: var(--radius); background: var(--card); min-height: 64px; font-size: var(--text-l); }
+    #badge { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: var(--elevated); font-size: 18px; }
     #status { margin-top: 8px; color: var(--muted); font-size: 16px; }
-    .card { margin-top: 12px; padding: 16px; border-radius: 12px; font-size: 22px; }
+    .card { margin-top: 12px; padding: 16px; border-radius: var(--radius); font-size: var(--text-l); background: var(--card); }
     .card.safe { background: #2e7d32; color: #fff; } .card.careful { background: #f9a825; color: #111; } .card.danger { background: #c62828; color: #fff; }
     .sub { font-size: 18px; color: var(--muted); margin: 12px 0 4px; }
-    ol { padding-left: 28px; } ol li { margin: 8px 0; padding: 10px; border-radius: 10px; background: var(--card); cursor: pointer; font-size: 20px; }
+    ol { padding-left: 28px; } ol li { margin: 8px 0; padding: 12px; border-radius: var(--radius); background: var(--card); cursor: pointer; font-size: 20px; }
     ol li:hover, ol li:focus { outline: 3px solid var(--accent); }
     label.check { display: flex; align-items: center; gap: 10px; min-height: 48px; }
     label.check input { width: 28px; height: 28px; }
     details { margin-top: 20px; } summary { font-size: 20px; min-height: 48px; cursor: pointer; }
-    input#code { flex: 1; font-size: 26px; letter-spacing: 4px; padding: 10px; border-radius: 12px; border: 2px solid #2c4664; background: var(--card); color: var(--fg); width: 8ch; }
+    input#code { flex: 1; font-size: 26px; letter-spacing: 4px; padding: 10px; border-radius: var(--radius); border: 2px solid var(--elevated); background: var(--card); color: var(--fg); width: 8ch; }
   </style>
 </head>
 <body>

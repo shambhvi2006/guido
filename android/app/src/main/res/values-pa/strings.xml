@@ -35,7 +35,7 @@
     <string name="main_prompt_label">ਤੁਸੀਂ ਕੀ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ?</string>
     <string name="main_task_hint">ਕੰਮ ਦੱਸੋ…</string>
     <string name="main_mic_content_description">ਬੋਲ ਕੇ ਦੱਸੋ</string>
-    <string name="main_start_guidance">ਸ਼ੁਰੂ ਕਰੋ →</string>
+    <string name="main_start_guidance">🤝 ਮੇਰੇ ਫ਼ੋਨ ਵਿੱਚ ਮਦਦ ਕਰੋ</string>
     <string name="main_recent">ਹਾਲ ਦੇ ਕੰਮ</string>
     <string name="main_active">ਗਾਈਡੋ ਚਾਲੂ ਹੈ</string>
     <string name="main_inactive">ਗਾਈਡੋ ਬੰਦ ਹੈ</string>
@@ -157,4 +157,7 @@
 
     <!-- Scam check amber (session 3) — MACHINE-WRITTEN, needs native review -->
     <string name="safe_careful_local">ਸਾਵਧਾਨ ਰਹੋ: ਜੋ ਵੀ ਤੁਹਾਨੂੰ ਫ਼ੋਨ ਜਾਂ ਮੈਸੇਜ ਕਰੇ, ਉਸ ਨਾਲ ਇਹ ਕਦੇ ਸਾਂਝਾ ਨਾ ਕਰੋ।</string>
+
+    <!-- Home Is this safe? (session 3) — MACHINE-WRITTEN, needs native review -->
+    <string name="safe_paste_hint">ਜਿਸ ਮੈਸੇਜ ਨੂੰ ਜਾਂਚਣਾ ਹੈ, ਉਸ ਨੂੰ ਇੱਥੇ ਪੇਸਟ ਕਰੋ ਜਾਂ ਲਿਖੋ</string>
 </resources>

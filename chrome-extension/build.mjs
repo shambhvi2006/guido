@@ -16,6 +16,7 @@ await build({
     background: "src/background.ts",
   },
   bundle: true,
+  minify: true,
   format: "iife",
   target: "chrome139",
   outdir: "dist",

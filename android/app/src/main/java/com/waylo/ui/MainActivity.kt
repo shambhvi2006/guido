@@ -71,6 +71,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnReadToMe.setOnClickListener { ReadToMeActivity.open(this) }
         binding.btnSettings.setOnClickListener { SettingsActivity.open(this) }
+        binding.btnSafe.setOnClickListener { HelpPanelActivity.openSafePaste(this) }
         binding.btnStartGuidance.setOnClickListener {
             onStartGuidanceClicked()
         }

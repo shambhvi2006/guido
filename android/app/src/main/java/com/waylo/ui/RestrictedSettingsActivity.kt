@@ -62,7 +62,7 @@ class RestrictedSettingsActivity : AppCompatActivity() {
     private fun button(res: Int, onClick: () -> Unit) = Button(this).apply {
         setText(res)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-        setTextColor(ContextCompat.getColor(context, R.color.white))
+        setTextColor(ContextCompat.getColor(context, R.color.guido_on_accent))
         backgroundTintList = ContextCompat.getColorStateList(context, R.color.coral)
         minHeight = dp(72)
         setOnClickListener { onClick() }

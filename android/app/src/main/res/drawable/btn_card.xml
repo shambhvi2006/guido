@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Big secondary button: card colour with a soft accent outline. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33F28C28">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/guido_card" />
+            <stroke android:width="2dp" android:color="#80F28C28" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</ripple>
