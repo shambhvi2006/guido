@@ -1,13 +1,59 @@
 # Guido
 
-Guido helps elderly people and first-time smartphone users use their phone and the web. It puts a dot on the next thing to tap and says the step out loud in English, Hindi or Punjabi.
+Guido helps elderly people and first-time smartphone users in India use their phone and the web on their own. It puts a dot on the next thing to tap and says the step out loud in **English, Hindi or Punjabi**. It also reads letters and bills aloud, warns about scams, and steps back as the user learns.
 
-**Guido is a rebuild of an earlier prototype called Waylo.** Everything in this repository was written for the #BuildHybridAI hackathon, on Firebase AI Logic (hybrid on-device + cloud inference) with App Check. The source folder is still called `waylo-hybrid` and the Kotlin package is still `com.waylo`; the app's applicationId is `com.guido.app`.
+**Guido is a rebuild of an earlier prototype called Waylo.** Everything in this repository was written for the #BuildHybridAI hackathon, on **Firebase AI Logic** (hybrid on-device + cloud inference) with **App Check**. The earlier Waylo prototype used a different backend (its own server); none of that is used here. The folder is still called `waylo-hybrid` and the Kotlin package is still `com.waylo`; the app's applicationId is `com.guido.app`.
 
-- `android/`: the Android app
-- `chrome-extension/`: the Chrome extension
+Guido is free to use. License: Apache-2.0 (see `LICENSE`).
 
-License: Apache-2.0 (see `LICENSE`).
+| Folder | What |
+|---|---|
+| `android/` | The Android app (accessibility service + overlay + help panel) |
+| `chrome-extension/` | Guido for Chrome (Manifest V3 side panel) |
+| `dashboard/` | Guido Family: a live web page for a family member |
+| `firestore.rules`, `firebase.json` | Security rules for the caregiver feed |
+
+## Who it's for
+
+People who can't yet use a smartphone confidently, often older parents. They can say what they want ("send a photo to my son on WhatsApp") and be walked through it in their own language, step by step, on the real app.
+
+## How hybrid inference is used
+
+Every AI call goes through Firebase AI Logic (`AiRouter` on Android, `firebase/ai` in the extension), with `PREFER_ON_DEVICE` and a cloud fallback. On Android, on-device Gemini Nano only runs while Guido is the foreground app. So every AI call is made from Guido's own screens: the translucent help panel opens on top of the user's app for this.
+
+| Feature | Where it runs | Why |
+|---|---|---|
+| Plan the steps for a task | On-device first, cloud fallback | Screen text stays on the phone when Nano is available; the cloud handles long or Hindi/Punjabi plans better |
+| "Which one?" (pick among look-alike buttons) | On-device first, cloud fallback | One screenshot with numbers, a one-number answer: a good fit for Nano |
+| Screenshot fallback (can't find a button) | On-device first via the help panel relay, cloud if the panel can't open | Runs in the foreground so Nano may answer |
+| Read this to me (photo of a bill or letter) | On-device first, cloud fallback | The photo is never saved; on-device keeps it on the phone |
+| Is this safe? (scam shield) | Local keyword check (no AI), then on-device first, cloud fallback | The keyword check works offline and instantly; the AI explains less obvious cases |
+| Plan memory (⚡ Remembered) | No AI at all | A plan that worked before is reused from the phone's storage |
+| Chrome extension next step | On-device (Chrome's Gemini Nano) first, cloud fallback | Same hybrid API on the web |
+
+Every answer shows where it ran: 🔒 On your phone, ☁️ Cloud help, or ⚡ Remembered.
+
+## Build and run
+
+```bash
+cd ~/waylo-hybrid && . ./env.sh
+cd android && ./gradlew assembleDebug testDebugUnitTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+```bash
+cd ~/waylo-hybrid/chrome-extension && npm install && npm run build && npm test
+```
+
+```bash
+cd ~/waylo-hybrid/dashboard && npm install && npm run build && npm test
+```
+
+## Firebase setup
+
+1. `android/app/google-services.json` for the Android app `com.guido.app` (git-ignored; the build works without it, AI then says "not set up").
+2. **App Check** is enforced for AI Logic. Register the debug token: run the app, read logcat tag `DebugAppCheckProvider`, then Firebase console → App Check → Apps → Manage debug tokens. For the extension, register the token its side panel prints.
+3. Extension: copy `chrome-extension/src/firebase-config.example.ts` → `src/firebase-config.ts` and fill it in.
 
 ## Caregiver dashboard setup (console steps)
 
