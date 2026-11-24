@@ -10,12 +10,19 @@ export interface PageElement {
   h: number;
 }
 
+export interface FieldInfo { n: number; label: string; placeholder: string; type: string }
+
 export type ToContent =
   | { type: "scan" }
+  | { type: "pageFacts" }
+  | { type: "formFields" }
+  | { type: "pointField"; n: number }
   | { type: "point"; n: number; label: string }
   | { type: "choices"; ns: number[] }
   | { type: "clear" };
 
 export type FromContent =
   | { type: "scanResult"; url: string; title: string; elements: PageElement[] }
-  | { type: "clicked"; n: number };
+  | { type: "clicked"; n: number }
+  | { type: "pageFactsResult"; url: string; title: string; text: string; fieldLabels: string[] }
+  | { type: "formFieldsResult"; fields: FieldInfo[] };

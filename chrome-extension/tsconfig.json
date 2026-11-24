@@ -13,6 +13,7 @@
       "chrome"
     ],
     "skipLibCheck": true,
+    "resolveJsonModule": true,
     "noEmit": true,
     "paths": {
       "@firebase-config": [
@@ -21,6 +22,7 @@
     }
   },
   "include": [
+    "../shared/scam-rules.json",
     "src"
   ]
 }

@@ -18,7 +18,16 @@
     button:disabled { opacity: .5; cursor: default; }
     #result { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--card); min-height: 64px; font-size: 22px; }
     #badge { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: #1e3350; font-size: 16px; }
-    #status { margin-top: 8px; color: var(--muted); font-size: 15px; }
+    #status { margin-top: 8px; color: var(--muted); font-size: 16px; }
+    .card { margin-top: 12px; padding: 16px; border-radius: 12px; font-size: 22px; }
+    .card.safe { background: #2e7d32; color: #fff; } .card.careful { background: #f9a825; color: #111; } .card.danger { background: #c62828; color: #fff; }
+    .sub { font-size: 18px; color: var(--muted); margin: 12px 0 4px; }
+    ol { padding-left: 28px; } ol li { margin: 8px 0; padding: 10px; border-radius: 10px; background: var(--card); cursor: pointer; font-size: 20px; }
+    ol li:hover, ol li:focus { outline: 3px solid var(--accent); }
+    label.check { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+    label.check input { width: 28px; height: 28px; }
+    details { margin-top: 20px; } summary { font-size: 20px; min-height: 48px; cursor: pointer; }
+    input#code { flex: 1; font-size: 26px; letter-spacing: 4px; padding: 10px; border-radius: 12px; border: 2px solid #2c4664; background: var(--card); color: var(--fg); width: 8ch; }
   </style>
 </head>
 <body>
@@ -37,6 +46,25 @@
   </div>
   <div id="result" aria-live="polite"></div>
   <span id="badge" hidden></span>
+  <div class="row">
+    <button id="again" class="secondary">🔁 Say it again</button>
+  </div>
+  <label class="check"><input type="checkbox" id="sound" checked> <span id="soundLabel">Sound</span></label>
+  <div class="row"><button id="safe" class="secondary">🛡️ Is this page safe?</button></div>
+  <div id="safeCard" class="card" hidden></div>
+  <div class="row"><button id="form" class="secondary">📝 Explain this form</button></div>
+  <div id="formTitle" class="sub" hidden></div>
+  <ol id="formList"></ol>
+  <details id="familyBox">
+    <summary id="familyTitle">👪 Family</summary>
+    <p id="familyHelp" class="sub"></p>
+    <div class="row">
+      <input id="code" inputmode="numeric" maxlength="7" placeholder="123456" aria-label="6-digit code" />
+      <button id="link">Connect</button>
+    </div>
+    <p id="familyStatus" class="sub"></p>
+    <button id="unlink" class="secondary" hidden>Disconnect</button>
+  </details>
   <div id="status"></div>
   <script src="sidepanel.js"></script>
 </body>

@@ -4,7 +4,7 @@
 import type { FromContent, PageElement, ToContent } from "./messages";
 
 const SELECTOR = [
-  "button", "a[href]", "input:not([type=hidden])", "select", "textarea", "summary",
+  "button", "a[href]", "input:not([type=hidden]):not([type=password])", "select", "textarea", "summary",
   "[role=button]", "[role=link]", "[role=tab]", "[role=menuitem]", "[role=checkbox]", "[role=radio]",
   "[contenteditable=true]",
 ].join(",");
@@ -145,6 +145,66 @@ function choices(ns: number[]) {
   els.forEach(watch);
 }
 
+// ── Page facts for "Is this page safe?" (visible text only) ─────────────
+// Text inside inputs, textareas, selects and editable areas is skipped, so
+// anything the user typed never leaves the page. Password fields are never read.
+const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "INPUT", "SELECT", "OPTION", "TEMPLATE", "SVG"]);
+function visibleText(max = 4000): string {
+  const out: string[] = [];
+  let len = 0;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const p = node.parentElement;
+      if (!p || SKIP.has(p.tagName) || p.closest("[contenteditable=''],[contenteditable=true],#waylo-layer")) return NodeFilter.FILTER_REJECT;
+      if (!node.textContent?.trim()) return NodeFilter.FILTER_SKIP;
+      const cs = getComputedStyle(p);
+      return cs.display === "none" || cs.visibility === "hidden" ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  for (let n = walker.nextNode(); n && len < max; n = walker.nextNode()) {
+    const t = n.textContent!.replace(/\s+/g, " ").trim();
+    out.push(t); len += t.length + 1;
+  }
+  return out.join(" ").slice(0, max);
+}
+
+// ── Form helper ─────────────────────────────────────────────────────────
+const FIELD_SELECTOR = "input:not([type=hidden]):not([type=password]):not([type=submit]):not([type=button]):not([type=image]):not([type=reset]), select, textarea";
+let fields: Element[] = [];
+
+/** The visible <label> text, aria-label or nearby text of a field — never its value. */
+function fieldLabel(el: Element): string {
+  const id = el.getAttribute("id");
+  const byFor = id ? document.querySelector(`label[for="${CSS.escape(id)}"]`) : null;
+  const parentLabel = el.closest("label");
+  const labelledBy = el.getAttribute("aria-labelledby")?.split(/\s+/).map((i) => document.getElementById(i)?.innerText ?? "").join(" ");
+  const text = [el.getAttribute("aria-label"), labelledBy, (byFor as HTMLElement | null)?.innerText,
+    parentLabel ? Array.from(parentLabel.childNodes).filter((c) => c.nodeType === Node.TEXT_NODE).map((c) => c.textContent).join(" ") : null,
+    el.getAttribute("title"), el.getAttribute("name")]
+    .find((t) => t && t.trim()) ?? "";
+  return text.replace(/\s+/g, " ").trim().slice(0, 80);
+}
+
+function scanFields() {
+  fields = Array.from(document.querySelectorAll(FIELD_SELECTOR)).filter(isVisible).slice(0, 30);
+  return fields.map((el, i) => ({
+    n: i + 1,
+    label: fieldLabel(el),
+    placeholder: ((el as HTMLInputElement).placeholder ?? "").slice(0, 60),
+    type: el.tagName === "INPUT" ? ((el as HTMLInputElement).type || "text") : el.tagName.toLowerCase(),
+  }));
+}
+
+function pointField(n: number): boolean {
+  const el = fields[n - 1];
+  if (!el) return false;
+  clear();
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  redraw = () => drawPoint(el);
+  setTimeout(() => redraw?.(), 350);
+  return true;
+}
+
 // Keep drawings on their elements while the page scrolls/resizes: hide, then redraw.
 let settle: ReturnType<typeof setTimeout> | undefined;
 function onMove() {
@@ -166,6 +226,18 @@ chrome.runtime.onMessage.addListener((msg: ToContent, _sender, sendResponse) => 
     case "point": sendResponse({ ok: point(msg.n) }); break;
     case "choices": choices(msg.ns); sendResponse({ ok: true }); break;
     case "clear": clear(); sendResponse({ ok: true }); break;
+    case "pageFacts": {
+      const fieldLabels = scanFields().map((f) => [f.label, f.placeholder].filter(Boolean).join(" ")).filter(Boolean);
+      const res: FromContent = { type: "pageFactsResult", url: location.href, title: document.title, text: visibleText(), fieldLabels };
+      sendResponse(res);
+      break;
+    }
+    case "formFields": {
+      const res: FromContent = { type: "formFieldsResult", fields: scanFields() };
+      sendResponse(res);
+      break;
+    }
+    case "pointField": sendResponse({ ok: pointField(msg.n) }); break;
   }
   return false;
 });

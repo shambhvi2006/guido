@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "esbuild test/prompts.test.ts --bundle --platform=node --outfile=.test/prompts.test.mjs --format=esm --log-level=warning && node --test .test/prompts.test.mjs"
+    "test": "esbuild test/*.test.ts --bundle --platform=node --outdir=.test --out-extension:.js=.mjs --format=esm --external:firebase --log-level=warning && node --test .test/*.mjs"
   },
   "dependencies": {
     "firebase": "13.2.0"
