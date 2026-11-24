@@ -74,6 +74,7 @@ object OverlayManager {
      */
     fun showDot(x: Int, y: Int, instruction: String = "Tap here", boxW: Int = 0, boxH: Int = 0) {
         val (x, y) = clampToScreen(x, y)
+        keepRepeatButtonClearOf(x, y)
         if (isAttached) {
             dotView?.setInstruction(instruction)
             dotView?.setBox(boxW, boxH)
@@ -364,6 +365,70 @@ object OverlayManager {
         }
     }
 
+    // ── "Say it again" round button (while guiding) ──────────────────────
+    private var repeatButton: android.widget.TextView? = null
+    private var repeatParams: WindowManager.LayoutParams? = null
+
+    /** 72dp round 🔁 button at the bottom centre; repeats the current step. */
+    fun showRepeatButton(onTap: () -> Unit) {
+        val ctx = context ?: return
+        val wm = windowManager ?: return
+        if (!Settings.canDrawOverlays(ctx)) return
+        repeatButton?.let { it.setOnClickListener { onTap() }; return }
+        val d = ctx.resources.displayMetrics.density
+        val size = (72 * d).toInt()
+        val btn = android.widget.TextView(ctx).apply {
+            text = "🔁"
+            gravity = Gravity.CENTER
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 30f)
+            contentDescription = "Say it again"
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0xF0141E2B.toInt())
+                setStroke((3 * d).toInt(), 0xFFF28C28.toInt())
+            }
+            setOnClickListener { onTap() }
+        }
+        val params = WindowManager.LayoutParams(
+            size, size,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            y = (32 * d).toInt()
+        }
+        try { wm.addView(btn, params); repeatButton = btn; repeatParams = params } catch (e: Exception) {
+            Log.e(TAG, "showRepeatButton FAILED: ${e.message}")
+        }
+    }
+
+    fun hideRepeatButton() {
+        val v = repeatButton ?: return
+        repeatButton = null; repeatParams = null
+        try { windowManager?.removeView(v) } catch (_: Exception) {}
+    }
+
+    /**
+     * Keep the 🔁 button off the target: if the dot is in the bottom-centre
+     * zone, slide the button to the bottom-left corner (the red Next button
+     * lives on the right edge).
+     */
+    private fun keepRepeatButtonClearOf(x: Int, y: Int) {
+        val btn = repeatButton ?: return
+        val params = repeatParams ?: return
+        val ctx = context ?: return
+        val m = ctx.resources.displayMetrics
+        val nearBottom = y > m.heightPixels - (200 * m.density)
+        val nearCentre = kotlin.math.abs(x - m.widthPixels / 2) < 140 * m.density
+        val wanted = if (nearBottom && nearCentre) Gravity.BOTTOM or Gravity.START else Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        if (params.gravity != wanted) {
+            params.gravity = wanted
+            params.x = if (wanted and Gravity.START == Gravity.START) (16 * m.density).toInt() else 0
+            try { windowManager?.updateViewLayout(btn, params) } catch (_: Exception) {}
+        }
+    }
+
     // ── Captions (Sound off) ─────────────────────────────────────────────
     private var captionView: android.widget.TextView? = null
     private val captionHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -552,6 +617,8 @@ object OverlayManager {
     }
 
     fun destroy() {
+        hideRepeatButton()
+        hideCaption()
         hideDot()
         hideArrow()
         hideMicButton()

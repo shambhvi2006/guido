@@ -337,6 +337,14 @@ object GuidanceEngine {
     private const val STUCK_AFTER_MS = 60_000L
 
     /** Tell the family dashboard the user is stuck on the current task. */
+    /** 🔁 on the overlay: say (or caption) the current step again. */
+    fun repeatCurrentStep() {
+        if (!isRunning) return
+        val step = steps.getOrNull(currentIndex) ?: return
+        Log.i(TAG, "repeatCurrentStep: step ${currentIndex + 1}")
+        WayloGuidanceService.instance?.speaker?.speak(step.instruction)
+    }
+
     fun reportStuck() {
         if (!isRunning) return
         WayloGuidanceService.instance?.let { svc ->
@@ -377,6 +385,7 @@ object GuidanceEngine {
             FamilyLink.log(svc, FamilyEvents.TASK_STARTED, task, appName ?: appPackage, lastPlanSource)
         }
         OverlayManager.showNextButton { manualAdvance() }
+        OverlayManager.showRepeatButton { repeatCurrentStep() }
         executeStep(0)
         announceNextButtonOnce()
     }
@@ -483,6 +492,7 @@ object GuidanceEngine {
         OverlayManager.hideDot()
         OverlayManager.hideArrow()
         OverlayManager.hideNextButton()
+        OverlayManager.hideRepeatButton()
         AmbiguityFlow.reset()
         WayloGuidanceService.instance?.speaker?.stop()
         Log.e(TAG, "Guidance stopped.")
@@ -504,6 +514,7 @@ object GuidanceEngine {
         OverlayManager.hideDot()
         OverlayManager.hideArrow()
         OverlayManager.hideNextButton()
+        OverlayManager.hideRepeatButton()
         Log.e(TAG, "Guidance paused for financial app.")
     }
 
@@ -514,6 +525,7 @@ object GuidanceEngine {
         Log.e(TAG, "Guidance resuming after financial app.")
         if (isRunning) {
             OverlayManager.showNextButton { manualAdvance() }
+            OverlayManager.showRepeatButton { repeatCurrentStep() }
             executeStep(currentIndex)
         }
     }
@@ -2242,6 +2254,7 @@ object GuidanceEngine {
         // so it stays (un-suppressed) after a task instead of being torn down.
         OverlayManager.setMicButtonSuppressed(false)
         OverlayManager.hideNextButton()
+        OverlayManager.hideRepeatButton()
         AmbiguityFlow.reset()
         WayloGuidanceService.instance?.speaker?.speak(t(R.string.g_all_done))
         WayloGuidanceService.instance?.let { svc ->
