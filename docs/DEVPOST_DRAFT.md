@@ -11,10 +11,11 @@ Many older people in India own a smartphone but depend on a child or grandchild 
 - **Step-by-step guidance on the real app:** say or type a task; Guido puts a dot on the next thing to tap and says the step in English, Hindi or Punjabi. *(not yet tested on device)*
 - **"Which one?":** when two buttons look alike, Guido numbers them and asks; it remembers the choice. *(not yet tested on device)*
 - **Read this to me:** photograph a bill, letter, medicine box or SMS; Guido explains what it is, what matters (amounts, dates) and what to do, and warns if it asks for an OTP or PIN. The photo is never saved. *(not yet tested on device)*
-- **Is this safe?:** a scam check of the current screen: an instant offline keyword check in three languages, then an AI verdict as a green, amber or red card, spoken aloud. *(not yet tested on device)*
+- **Is this safe?:** a scam check of the current screen or a pasted message: an instant offline check in three languages (a risky word like OTP alone is amber; together with pressure like "share" or "account will be blocked" it's red), then an AI verdict as a green, amber or red card, spoken aloud. *(not yet tested on device)*
 - **Learns to let go:** after a few successful runs of the same task Guido says less, and later waits for the user to try first. *(not yet tested on device)*
 - **Guido Family:** a family member pairs with a 6-digit code and sees live cards ("Mom got stuck on 'send photo on WhatsApp' at 4:12 PM", scam warnings in red). Only the event type and task text are shared, never the screen. *(not yet tested against a live Firestore database)*
-- **Guido for Chrome:** the same dot-and-voice guidance on websites. *(not yet loaded in Chrome)*
+- **Guido for Chrome:** the same dot-and-voice guidance on websites in English, Hindi or Punjabi, plus "Is this page safe?" (spots a bank name on the wrong website, card + CVV or OTP requests on unknown sites), "Explain this form" (field by field, click to point at the field) and remembered "Which one?" choices. Passwords and typed values are never read. *(not yet loaded in Chrome)*
+- **Works silently:** every feature works by typing, and a Sound-off setting shows big captions instead of speech. *(not yet tested on device)*
 - Guido turns itself off inside banking and payment apps.
 
 ## How we built it
