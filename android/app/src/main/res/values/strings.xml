@@ -194,4 +194,8 @@
     <string name="family_failed">Couldn\'t make a code right now. Please check the internet and try again.</string>
     <string name="family_linked">A family member can see your tasks (not your screen).</string>
     <string name="family_disconnect">Stop sharing on this phone</string>
+
+    <!-- Polish: speech speed (session 2) -->
+    <string name="settings_slow_speech">🐢 Speak slowly</string>
+    <string name="settings_slow_sample">This is how Guido will sound.</string>
 </resources>

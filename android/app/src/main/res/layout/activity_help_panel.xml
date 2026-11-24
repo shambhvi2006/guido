@@ -55,6 +55,18 @@
             android:textSize="22sp"
             android:visibility="gone" />
 
+        <Button
+            android:id="@+id/help_say_again"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/navy_elevated"
+            android:text="@string/say_again"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="22sp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/help_choices"
             android:layout_width="match_parent"

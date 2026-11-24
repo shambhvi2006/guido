@@ -76,7 +76,7 @@
             android:fontFamily="@font/outfit"
             android:text="@string/main_prompt_label"
             android:textColor="@color/white_70"
-            android:textSize="18sp" />
+            android:textSize="20sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -104,11 +104,12 @@
 
             <ImageButton
                 android:id="@+id/btnMic"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/main_mic_content_description"
-                android:padding="6dp"
+                android:padding="18dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_mic" />
         </LinearLayout>
 
@@ -123,7 +124,7 @@
             android:text="@string/main_start_guidance"
             android:textAllCaps="false"
             android:textColor="@color/white"
-            android:textSize="18sp" />
+            android:textSize="20sp" />
     </LinearLayout>
 
     <!-- "Read this to me": photo of a bill / letter / medicine box, explained aloud. -->
@@ -173,7 +174,7 @@
         android:text="@string/main_recent"
         android:textAllCaps="true"
         android:textColor="@color/white_50"
-        android:textSize="12sp"
+        android:textSize="20sp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btnSettings" />
 
@@ -207,7 +208,7 @@
             android:text="@string/main_quick_tasks"
             android:textAllCaps="true"
             android:textColor="@color/white_50"
-            android:textSize="12sp" />
+            android:textSize="20sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -245,7 +246,7 @@
                     android:fontFamily="@font/outfit"
                     android:text="@string/quick_task_whatsapp_photo"
                     android:textColor="@color/white_70"
-                    android:textSize="18sp" />
+                    android:textSize="20sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -277,7 +278,7 @@
                     android:fontFamily="@font/outfit"
                     android:text="@string/quick_task_video_call"
                     android:textColor="@color/white_70"
-                    android:textSize="18sp" />
+                    android:textSize="20sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -317,7 +318,7 @@
                     android:fontFamily="@font/outfit"
                     android:text="@string/quick_task_youtube_search"
                     android:textColor="@color/white_70"
-                    android:textSize="18sp" />
+                    android:textSize="20sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -349,7 +350,7 @@
                     android:fontFamily="@font/outfit"
                     android:text="@string/quick_task_text_size"
                     android:textColor="@color/white_70"
-                    android:textSize="18sp" />
+                    android:textSize="20sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -380,7 +381,7 @@
             android:fontFamily="@font/outfit"
             android:text="@string/main_inactive"
             android:textColor="@color/white_50"
-            android:textSize="13sp" />
+            android:textSize="20sp" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

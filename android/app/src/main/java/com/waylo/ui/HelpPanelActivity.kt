@@ -123,6 +123,9 @@ class HelpPanelActivity : AppCompatActivity() {
             ReadToMeActivity.open(this); finish()
         }
         findViewById<Button>(R.id.help_safe).setOnClickListener { checkSafety() }
+        findViewById<Button>(R.id.help_say_again).setOnClickListener {
+            WayloGuidanceService.instance?.speaker?.repeatLast()
+        }
         findViewById<Button>(R.id.help_mic).setOnClickListener {
             try {
                 speechLauncher.launch(MicHandler.buildRecognizerIntent(this, language))
@@ -309,6 +312,7 @@ class HelpPanelActivity : AppCompatActivity() {
 
     private fun speak(text: String) {
         WayloGuidanceService.instance?.speaker?.speak(text)
+        findViewById<View>(R.id.help_say_again).visibility = View.VISIBLE
     }
 
     private fun showStatus(text: String) {

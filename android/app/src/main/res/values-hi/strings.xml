@@ -146,4 +146,8 @@
     <string name="family_failed">अभी कोड नहीं बन पाया। कृपया इंटरनेट देखें और फिर कोशिश करें।</string>
     <string name="family_linked">परिवार का सदस्य आपके काम देख सकता है (आपकी स्क्रीन नहीं)।</string>
     <string name="family_disconnect">इस फ़ोन पर साझा करना बंद करें</string>
+
+    <!-- Polish: speech speed (session 2) — MACHINE-WRITTEN, needs native review -->
+    <string name="settings_slow_speech">🐢 धीरे बोलो</string>
+    <string name="settings_slow_sample">गाइडो ऐसे बोलेगा।</string>
 </resources>

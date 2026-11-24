@@ -26,5 +26,5 @@
         android:layout_weight="1"
         android:fontFamily="@font/outfit"
         android:textColor="@color/white_70"
-        android:textSize="18sp" />
+        android:textSize="20sp" />
 </LinearLayout>

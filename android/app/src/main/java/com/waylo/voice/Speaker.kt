@@ -19,6 +19,17 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
 
     companion object {
         private const val TAG = "Guido"
+        private const val PREFS = "guido_speech"
+        private const val KEY_SLOW = "slow"
+        const val SLOW_RATE = 0.75f
+
+        /** "Slow" speech setting (Settings screen). Default: normal. */
+        fun isSlow(context: Context): Boolean =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SLOW, false)
+
+        fun setSlow(context: Context, slow: Boolean) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SLOW, slow).apply()
+        }
 
         /**
          * Returns true if at least one TTS engine is installed on the device.
@@ -50,6 +61,10 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
             Log.i("GUIDO_LANG", "TTS language set to ${lang.tag}")
         }
     }
+    private fun applyRate() {
+        tts?.setSpeechRate(if (isSlow(context)) SLOW_RATE else 1.0f)
+    }
+
     private var isReady = false
     private val pendingQueue = mutableListOf<String>()
 
@@ -100,6 +115,7 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
         Log.e("GUIDO_DOT", "Speaker.speakQueued: \"$text\"")
         if (isReady) {
             applyLanguage()
+            applyRate()
             tts?.speak(text, TextToSpeech.QUEUE_ADD, null, UUID.randomUUID().toString())
         } else {
             pendingQueue.add(text)
@@ -108,6 +124,7 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
 
     private fun speakNow(text: String) {
         applyLanguage() // picks up a language change made after the engine started
+        applyRate()
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
     }
 

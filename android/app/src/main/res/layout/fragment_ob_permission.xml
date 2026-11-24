@@ -39,7 +39,7 @@
         android:fontFamily="@font/outfit"
         android:lineSpacingExtra="4dp"
         android:textColor="@color/white_70"
-        android:textSize="18sp"
+        android:textSize="20sp"
         app:layout_constraintTop_toBottomOf="@id/title"
         tools:text="Guido places a dot on your screen to show exactly what to tap." />
 
@@ -67,7 +67,7 @@
             android:fontFamily="@font/outfit"
             android:text="@string/status_not_granted"
             android:textColor="@color/white_70"
-            android:textSize="14sp" />
+            android:textSize="20sp" />
     </LinearLayout>
 
     <!-- Secondary "skip" link (only used on the last screen) -->
@@ -80,7 +80,7 @@
         android:padding="8dp"
         android:text="@string/ob_skip"
         android:textColor="@color/white_50"
-        android:textSize="14sp"
+        android:textSize="20sp"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/btnAction"
         app:layout_constraintStart_toStartOf="parent"
@@ -96,7 +96,7 @@
         android:padding="16dp"
         android:textAllCaps="false"
         android:textColor="@color/white"
-        android:textSize="18sp"
+        android:textSize="20sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

@@ -146,4 +146,8 @@
     <string name="family_failed">ਹੁਣੇ ਕੋਡ ਨਹੀਂ ਬਣ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਇੰਟਰਨੈੱਟ ਵੇਖੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
     <string name="family_linked">ਪਰਿਵਾਰ ਦਾ ਜੀਅ ਤੁਹਾਡੇ ਕੰਮ ਵੇਖ ਸਕਦਾ ਹੈ (ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ ਨਹੀਂ)।</string>
     <string name="family_disconnect">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸਾਂਝਾ ਕਰਨਾ ਬੰਦ ਕਰੋ</string>
+
+    <!-- Polish: speech speed (session 2) — MACHINE-WRITTEN, needs native review -->
+    <string name="settings_slow_speech">🐢 ਹੌਲੀ ਬੋਲੋ</string>
+    <string name="settings_slow_sample">ਗਾਈਡੋ ਇਸ ਤਰ੍ਹਾਂ ਬੋਲੇਗਾ।</string>
 </resources>
