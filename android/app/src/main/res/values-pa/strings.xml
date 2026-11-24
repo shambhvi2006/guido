@@ -150,4 +150,8 @@
     <!-- Polish: speech speed (session 2) — MACHINE-WRITTEN, needs native review -->
     <string name="settings_slow_speech">🐢 ਹੌਲੀ ਬੋਲੋ</string>
     <string name="settings_slow_sample">ਗਾਈਡੋ ਇਸ ਤਰ੍ਹਾਂ ਬੋਲੇਗਾ।</string>
+
+    <!-- Sound on/off (session 3) — MACHINE-WRITTEN, needs native review -->
+    <string name="settings_sound">🔊 ਆਵਾਜ਼</string>
+    <string name="settings_sound_desc">ਸ਼ਾਂਤ ਥਾਵਾਂ ਤੇ ਬੰਦ ਕਰੋ: ਗਾਈਡੋ ਬੋਲਣ ਦੀ ਥਾਂ ਵੱਡੇ ਅੱਖਰਾਂ ਵਿੱਚ ਲਿਖ ਕੇ ਦਿਖਾਏਗਾ।</string>
 </resources>

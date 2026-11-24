@@ -364,6 +364,59 @@ object OverlayManager {
         }
     }
 
+    // ── Captions (Sound off) ─────────────────────────────────────────────
+    private var captionView: android.widget.TextView? = null
+    private val captionHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val hideCaptionRunnable = Runnable { hideCaption() }
+
+    /**
+     * Big caption near the top of the screen, used instead of speech when
+     * Sound is off. Non-touchable, so it never blocks the app underneath.
+     * Hides itself after a reading-time delay.
+     */
+    fun showCaption(text: String) {
+        captionHandler.post {
+            val ctx = context ?: return@post
+            val wm = windowManager ?: return@post
+            if (!Settings.canDrawOverlays(ctx)) return@post
+            val d = ctx.resources.displayMetrics.density
+            val view = captionView ?: android.widget.TextView(ctx).apply {
+                setTextColor(android.graphics.Color.WHITE)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
+                setPadding((20 * d).toInt(), (14 * d).toInt(), (20 * d).toInt(), (14 * d).toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xE6141E2B.toInt()); cornerRadius = 20 * d
+                }
+            }.also { v ->
+                val params = WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    PixelFormat.TRANSLUCENT
+                ).apply {
+                    gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                    y = (48 * d).toInt()
+                    horizontalMargin = 0.04f
+                }
+                try { wm.addView(v, params); captionView = v } catch (e: Exception) {
+                    Log.e(TAG, "showCaption addView FAILED: ${e.message}"); return@post
+                }
+            }
+            view.text = text
+            captionHandler.removeCallbacks(hideCaptionRunnable)
+            captionHandler.postDelayed(hideCaptionRunnable, (3_500L + text.length * 60L).coerceAtMost(12_000L))
+        }
+    }
+
+    fun hideCaption() {
+        val v = captionView ?: return
+        captionView = null
+        try { windowManager?.removeView(v) } catch (_: Exception) {}
+    }
+
     private var circlesView: NumberedCirclesView? = null
 
     /** "Which one?": numbered circles at [points] (screen px). Non-touchable. */

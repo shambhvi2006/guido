@@ -81,6 +81,14 @@ object CorrectionFlow {
             Log.w(TAG, "CorrectionFlow.start: accessibility service not connected, can't run the correction flow.")
             return
         }
+        if (!com.waylo.voice.Speaker.isSoundOn(context) || !SpeechRecognizer.isRecognitionAvailable(context)) {
+            // Quiet mode / no speech recognizer: no listening. Count it as
+            // "asked for help" and open the help panel, where the user types.
+            Log.d(TAG, "CorrectionFlow.start: typing mode -> help panel")
+            com.waylo.guidance.GuidanceEngine.reportStuck()
+            com.waylo.ui.HelpPanelActivity.open(context)
+            return
+        }
         state = State.LISTENING
         pendingCorrectionText = null
         com.waylo.guidance.GuidanceEngine.reportStuck() // the user is asking for help

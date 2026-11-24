@@ -150,4 +150,8 @@
     <!-- Polish: speech speed (session 2) — MACHINE-WRITTEN, needs native review -->
     <string name="settings_slow_speech">🐢 धीरे बोलो</string>
     <string name="settings_slow_sample">गाइडो ऐसे बोलेगा।</string>
+
+    <!-- Sound on/off (session 3) — MACHINE-WRITTEN, needs native review -->
+    <string name="settings_sound">🔊 आवाज़</string>
+    <string name="settings_sound_desc">शांत जगहों पर बंद करें: गाइडो बोलने की जगह बड़े अक्षरों में लिखकर दिखाएगा।</string>
 </resources>

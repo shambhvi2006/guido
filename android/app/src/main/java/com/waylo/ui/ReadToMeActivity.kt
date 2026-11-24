@@ -69,7 +69,7 @@ class ReadToMeActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        speaker = Speaker(this)
+        speaker = Speaker(this, showCaptions = false) // the answer is already on screen
         val pad = GuidoUi.dp(this, 20)
 
         preview = PreviewView(this)

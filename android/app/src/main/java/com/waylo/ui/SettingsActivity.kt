@@ -51,6 +51,10 @@ class SettingsActivity : AppCompatActivity() {
 
     /** Further sections (speech speed, family) are added here. */
     private fun addMoreSettings() {
+        column.addView(switchRow(getString(R.string.settings_sound), com.waylo.voice.Speaker.isSoundOn(this)) {
+            com.waylo.voice.Speaker.setSoundOn(this, it)
+        })
+        column.addView(GuidoUi.text(this, getString(R.string.settings_sound_desc), 20f))
         column.addView(switchRow(getString(R.string.settings_slow_speech), com.waylo.voice.Speaker.isSlow(this)) {
             com.waylo.voice.Speaker.setSlow(this, it)
             com.waylo.service.WayloGuidanceService.instance?.speaker?.speak(getString(R.string.settings_slow_sample))

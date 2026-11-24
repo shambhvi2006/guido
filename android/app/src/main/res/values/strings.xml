@@ -198,4 +198,8 @@
     <!-- Polish: speech speed (session 2) -->
     <string name="settings_slow_speech">🐢 Speak slowly</string>
     <string name="settings_slow_sample">This is how Guido will sound.</string>
+
+    <!-- Sound on/off (session 3) -->
+    <string name="settings_sound">🔊 Sound</string>
+    <string name="settings_sound_desc">Turn off in quiet places: Guido shows big captions instead of speaking.</string>
 </resources>

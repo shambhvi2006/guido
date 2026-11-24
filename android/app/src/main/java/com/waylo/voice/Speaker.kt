@@ -15,7 +15,11 @@ import java.util.UUID
  * flushed automatically once [onInit] reports success. This prevents the common
  * "nothing is spoken" bug where speak() is invoked before the engine is ready.
  */
-class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
+/**
+ * @param showCaptions when Sound is off, show the text as an overlay caption.
+ *   Screens that already show the text themselves pass false.
+ */
+class Speaker(private val context: Context, private val showCaptions: Boolean = true) : TextToSpeech.OnInitListener {
 
     companion object {
         private const val TAG = "Guido"
@@ -26,6 +30,16 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
         /** "Slow" speech setting (Settings screen). Default: normal. */
         fun isSlow(context: Context): Boolean =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SLOW, false)
+
+        private const val KEY_SOUND = "sound_on"
+
+        /** Sound on (default) = speak. Off = captions only (quiet places, demo videos). */
+        fun isSoundOn(context: Context): Boolean =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SOUND, true)
+
+        fun setSoundOn(context: Context, on: Boolean) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SOUND, on).apply()
+        }
 
         fun setSlow(context: Context, slow: Boolean) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SLOW, slow).apply()
@@ -61,6 +75,11 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
             Log.i("GUIDO_LANG", "TTS language set to ${lang.tag}")
         }
     }
+    private fun caption(text: String) {
+        tts?.stop()
+        if (showCaptions) com.waylo.overlay.OverlayManager.showCaption(text)
+    }
+
     private fun applyRate() {
         tts?.setSpeechRate(if (isSlow(context)) SLOW_RATE else 1.0f)
     }
@@ -105,6 +124,7 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
         if (text.isBlank()) return
         lastSpoken = text
         Log.e("GUIDO_DOT", "Speaker.speak (flush): \"$text\"")
+        if (!isSoundOn(context)) { caption(text); return }
         if (isReady) speakNow(text) else pendingQueue.add(text)
     }
 
@@ -112,6 +132,7 @@ class Speaker(private val context: Context) : TextToSpeech.OnInitListener {
     fun speakQueued(text: String) {
         if (text.isBlank()) return
         lastSpoken = text
+        if (!isSoundOn(context)) { caption(text); return }
         Log.e("GUIDO_DOT", "Speaker.speakQueued: \"$text\"")
         if (isReady) {
             applyLanguage()
