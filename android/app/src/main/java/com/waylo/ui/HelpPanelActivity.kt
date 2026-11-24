@@ -229,14 +229,21 @@ class HelpPanelActivity : AppCompatActivity() {
         findViewById<View>(R.id.help_tools).visibility = View.GONE
         findViewById<TextView>(R.id.help_title).text = getString(R.string.safe_button)
 
-        ScamShield.localCheck(screenText)?.let { hit ->
-            Log.i(SAFE_TAG, "local red flag '${hit.phrase}' -> DANGER (no AI call)")
+        val local = ScamShield.localCheck(ScamShield.rules(this), screenText)
+        if (local?.level == ScamShield.LocalLevel.DANGER) {
+            Log.i(SAFE_TAG, "local DANGER: '${local.phrase}' + '${local.pressure}' (no AI call)")
             showVerdict(ScamShield.Verdict(
                 ScamShield.Risk.DANGER,
-                getString(R.string.safe_local_reason, hit.phrase.uppercase()),
+                getString(R.string.safe_local_reason, local.phrase.uppercase()),
                 getString(R.string.safe_local_do)
             ))
             return
+        }
+        // A risky word alone (e.g. a real bank OTP SMS) is amber; the AI may
+        // still raise it to red, but never lower it.
+        val localCareful = local?.let {
+            Log.i(SAFE_TAG, "local CAREFUL: '${it.phrase}' alone")
+            ScamShield.Verdict(ScamShield.Risk.CAREFUL, getString(R.string.safe_careful_local), "")
         }
 
         busy = true
@@ -253,10 +260,11 @@ class HelpPanelActivity : AppCompatActivity() {
             badge.show(r.source)
             val verdict = r.value?.let { ScamShield.parse(it) }
             Log.i(SAFE_TAG, "ai source=${r.source} risk=${verdict?.risk} error=${r.error}")
-            if (verdict != null) {
-                showVerdict(verdict)
-            } else {
-                showVerdict(ScamShield.Verdict(ScamShield.Risk.CAREFUL, getString(R.string.safe_unknown), ""))
+            when {
+                verdict?.risk == ScamShield.Risk.DANGER -> showVerdict(verdict)
+                localCareful != null -> showVerdict(localCareful)
+                verdict != null -> showVerdict(verdict)
+                else -> showVerdict(ScamShield.Verdict(ScamShield.Risk.CAREFUL, getString(R.string.safe_unknown), ""))
             }
         }
     }

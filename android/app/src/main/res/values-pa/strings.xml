@@ -154,4 +154,7 @@
     <!-- Sound on/off (session 3) — MACHINE-WRITTEN, needs native review -->
     <string name="settings_sound">🔊 ਆਵਾਜ਼</string>
     <string name="settings_sound_desc">ਸ਼ਾਂਤ ਥਾਵਾਂ ਤੇ ਬੰਦ ਕਰੋ: ਗਾਈਡੋ ਬੋਲਣ ਦੀ ਥਾਂ ਵੱਡੇ ਅੱਖਰਾਂ ਵਿੱਚ ਲਿਖ ਕੇ ਦਿਖਾਏਗਾ।</string>
+
+    <!-- Scam check amber (session 3) — MACHINE-WRITTEN, needs native review -->
+    <string name="safe_careful_local">ਸਾਵਧਾਨ ਰਹੋ: ਜੋ ਵੀ ਤੁਹਾਨੂੰ ਫ਼ੋਨ ਜਾਂ ਮੈਸੇਜ ਕਰੇ, ਉਸ ਨਾਲ ਇਹ ਕਦੇ ਸਾਂਝਾ ਨਾ ਕਰੋ।</string>
 </resources>

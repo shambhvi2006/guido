@@ -9,30 +9,60 @@ import org.junit.Test
 
 class ScamShieldTest {
 
-    @Test fun `english OTP request is flagged`() {
-        assertEquals("otp", ScamShield.localCheck("Dear customer, share the OTP sent to your phone")?.phrase)
+    private val rules = ScamShield.Rules.parse(java.io.File("../../shared/scam-rules.json").readText())
+    private fun check(t: String) = ScamShield.localCheck(rules, t)
+    private val DANGER = ScamShield.LocalLevel.DANGER
+    private val CAREFUL = ScamShield.LocalLevel.CAREFUL
+
+    @Test fun `real bank OTP SMS is amber, not red`() {
+        val hit = check("Your OTP is 123456 for login to HDFC NetBanking. Do not share it with anyone. -HDFC Bank")
+        assertEquals(CAREFUL, hit?.level)
+        assertEquals("otp", hit?.phrase)
+        assertEquals(CAREFUL, check("123456 is your one time password. Never share your OTP with anyone, bank never asks for it.")?.level)
     }
 
-    @Test fun `phrases are matched across line breaks and case`() {
-        assertNotNull(ScamShield.localCheck("Your ACCOUNT WILL\nBE BLOCKED today"))
-        assertNotNull(ScamShield.localCheck("Please install AnyDesk"))
-        assertNotNull(ScamShield.localCheck("Click this link to claim"))
+    @Test fun `bank login screen is amber`() {
+        assertEquals(CAREFUL, check("Login  Enter your UPI PIN  Forgot PIN?")?.level)
+        assertEquals(CAREFUL, check("Complete KYC  Upload Aadhaar  Continue")?.level)
+    }
+
+    @Test fun `KYC scam SMS is red`() {
+        val hit = check("Dear customer your KYC expired, share OTP to avoid block of account")
+        assertEquals(DANGER, hit?.level)
+    }
+
+    @Test fun `other scam patterns are red`() {
+        assertEquals(DANGER, check("Your SBI account will be blocked today. Update PAN card: click this link bit.ly/x")?.level)
+        assertEquals(DANGER, check("Send your Aadhaar number within 24 hours or your pension stops")?.level)
+        assertEquals(DANGER, check("Congratulations! You have won a lottery of Rs 25 lakh")?.level)
+        assertEquals(DANGER, check("Please install AnyDesk so I can help you")?.level)
+        assertEquals(DANGER, check("Mom urgent please transfer money to this account")?.level)
+    }
+
+    @Test fun `phrases match across line breaks and case`() {
+        assertEquals(DANGER, check("Your ACCOUNT WILL\nBE BLOCKED. Tell us the OTP")?.level)
     }
 
     @Test fun `whole words only for latin`() {
-        assertNull(ScamShield.localCheck("Company photos and the hotpot recipe"))
-        assertNull(ScamShield.localCheck("Japan cards"))
+        assertNull(check("Company photos and the hotpot recipe"))
+        assertNull(check("Japan cards, pinned chats"))
     }
 
-    @Test fun `hindi and punjabi red flags`() {
-        assertEquals("ओटीपी", ScamShield.localCheck("कृपया अपना ओटीपी बताएं")?.phrase)
-        assertEquals("केवाईसी", ScamShield.localCheck("तुरंत केवाईसी अपडेट करें")?.phrase)
-        assertEquals("ਲਾਟਰੀ", ScamShield.localCheck("ਤੁਹਾਡੀ ਲਾਟਰੀ ਨਿਕਲੀ ਹੈ")?.phrase)
+    @Test fun `hindi bank SMS amber, hindi scam red`() {
+        assertEquals(CAREFUL, check("आपका ओटीपी 482913 है। इसे किसी के साथ साझा न करें।")?.level)
+        assertEquals(DANGER, check("आपका केवाईसी समाप्त हो गया है, तुरंत ओटीपी बताएं")?.level)
+        assertEquals(DANGER, check("बधाई हो! आपने जीता 10 लाख का इनाम")?.level)
+    }
+
+    @Test fun `punjabi bank SMS amber, punjabi scam red`() {
+        assertEquals(CAREFUL, check("ਤੁਹਾਡਾ ਓਟੀਪੀ 482913 ਹੈ। ਇਸ ਨੂੰ ਕਿਸੇ ਨਾਲ ਸਾਂਝਾ ਨਾ ਕਰੋ।")?.level)
+        assertEquals(DANGER, check("ਤੁਹਾਡਾ ਖਾਤਾ ਬੰਦ ਹੋ ਜਾਵੇਗਾ, ਤੁਰੰਤ ਓਟੀਪੀ ਦੱਸੋ")?.level)
+        assertEquals(DANGER, check("ਤੁਹਾਡੀ ਲਾਟਰੀ ਨਿਕਲੀ ਹੈ")?.level)
     }
 
     @Test fun `ordinary screens pass`() {
-        assertNull(ScamShield.localCheck("Chats  Status  Calls  Mom: see you at 5"))
-        assertNull(ScamShield.localCheck(""))
+        assertNull(check("Chats  Status  Calls  Mom: see you at 5"))
+        assertNull(check(""))
     }
 
     @Test fun `parse accepts fenced json`() {

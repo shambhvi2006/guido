@@ -154,4 +154,7 @@
     <!-- Sound on/off (session 3) — MACHINE-WRITTEN, needs native review -->
     <string name="settings_sound">🔊 आवाज़</string>
     <string name="settings_sound_desc">शांत जगहों पर बंद करें: गाइडो बोलने की जगह बड़े अक्षरों में लिखकर दिखाएगा।</string>
+
+    <!-- Scam check amber (session 3) — MACHINE-WRITTEN, needs native review -->
+    <string name="safe_careful_local">सावधान रहें: जो भी आपको फ़ोन या मैसेज करे, उसके साथ यह कभी साझा न करें।</string>
 </resources>

@@ -24,6 +24,10 @@ if (hasKeystoreProperties) {
 }
 
 android {
+    // shared/scam-rules.json (also used by the Chrome extension) ships as an asset.
+    sourceSets {
+        getByName("main") { assets.srcDirs("src/main/assets", "../../shared") }
+    }
     namespace = "com.waylo"
     compileSdk = 36
 

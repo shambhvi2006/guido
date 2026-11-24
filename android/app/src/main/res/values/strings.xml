@@ -202,4 +202,7 @@
     <!-- Sound on/off (session 3) -->
     <string name="settings_sound">🔊 Sound</string>
     <string name="settings_sound_desc">Turn off in quiet places: Guido shows big captions instead of speaking.</string>
+
+    <!-- Scam check amber (session 3) -->
+    <string name="safe_careful_local">Be careful: never share this with anyone who calls or messages you.</string>
 </resources>
