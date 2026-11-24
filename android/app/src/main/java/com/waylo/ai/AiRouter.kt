@@ -80,6 +80,15 @@ object AiRouter {
     suspend fun explain(prompt: String, image: Bitmap?, language: AppLanguage): AiResult<String> =
         run("explain", AiPrompts.explainPrompt(prompt, language), image) { it.trim().takeIf { t -> t.isNotEmpty() } }
 
+    /** Start the on-device model download (Diagnostics screen). Emits progress. */
+    fun downloadOnDevice() = FirebaseAIOnDevice.download()
+
+    /** One tiny text prompt, for the Diagnostics "Run a test" button. */
+    suspend fun selfTest(language: AppLanguage): AiResult<String> =
+        run("selfTest", "Reply with one short friendly sentence that says the AI is working.", null) {
+            it.trim().takeIf { t -> t.isNotEmpty() }
+        }
+
     /** On-device model status, for diagnostics. "UNKNOWN" if the check itself fails. */
     suspend fun onDeviceStatus(): String = try {
         FirebaseAIOnDevice.checkStatus().toString()
@@ -150,6 +159,7 @@ object AiRouter {
             .also { cloudModel = it }
 
     private fun log(fn: String, r: AiResult<*>) {
+        AiCallLog.add(fn, r)
         Log.i(TAG, "fn=$fn source=${r.source} latencyMs=${r.latencyMs} onDeviceAvailable=${r.onDeviceAvailable} error=${r.error}")
     }
 }

@@ -56,6 +56,9 @@ class SettingsActivity : AppCompatActivity() {
             com.waylo.service.WayloGuidanceService.instance?.speaker?.speak(getString(R.string.settings_slow_sample))
         })
         addFamilySection()
+        column.addView(GuidoUi.button(this, "🩺 Diagnostics", R.color.navy_elevated) {
+            startActivity(Intent(this, DiagnosticsActivity::class.java))
+        }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = GuidoUi.dp(context, 24) })
     }
 
     /** "Connect a family member": a 6-digit code for the family dashboard. */

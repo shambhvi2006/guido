@@ -74,3 +74,4 @@ dashboard/node_modules/
 dashboard/dist/
 dashboard/.test/
 chrome-extension/.test/
+test-logs/
