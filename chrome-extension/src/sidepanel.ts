@@ -6,7 +6,7 @@ import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel } from "firebase/ai";
 import { appCheckDebugToken, appCheckSiteKey, cloudModel, firebaseConfig } from "@firebase-config";
 import type { FromContent, PageElement, ToContent } from "./messages";
-import { type Lang, nextStepPrompt, parseNextStep, UI, formPrompt, parseFormExplain, pickKey } from "./prompts";
+import { type Lang, nextStepPrompt, parseNextStep, UI, formPrompt, parseFormExplain, pickKey, lookAlikeChoices } from "./prompts";
 import { textCheck, webCheck, safetyPrompt, parseVerdict, type Verdict } from "./safety";
 import * as family from "./family";
 
@@ -197,6 +197,9 @@ async function nextStep() {
     lastInstruction = step.instruction;
     lastSource = source ?? "";
     armStuckTimer();
+    // Only ask "Which one?" when the options really look alike.
+    step.choices = lookAlikeChoices(step, scan.elements);
+    console.info(`GUIDO_AI step n=${step.number} action=${step.action} choices=[${step.choices}] "${step.instruction}"`);
     if (step.choices.length >= 2) {
       // "Which one?" memory: if the user picked one of these before for this
       // site + step, point at it straight away.
@@ -211,7 +214,7 @@ async function nextStep() {
       } else {
         pendingPick = { key, choices: step.choices };
         await toContent({ type: "choices", ns: step.choices });
-        say(`${t("which")} ${step.instruction}`);
+        say(`${step.instruction} ${t("which")}`);
       }
     } else {
       const ok = await toContent<{ ok: boolean }>({ type: "point", n: step.number, label: step.instruction });

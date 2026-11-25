@@ -40,6 +40,18 @@ function isVisible(el: Element): boolean {
   return cs.visibility !== "hidden" && cs.display !== "none" && Number(cs.opacity) > 0.05;
 }
 
+const TEXT_TYPES = new Set(["", "text", "search", "email", "tel", "url", "number"]);
+function isTextField(el: Element): boolean {
+  if (el instanceof HTMLTextAreaElement) return true;
+  if (el instanceof HTMLInputElement) return TEXT_TYPES.has(el.type);
+  return (el as HTMLElement).isContentEditable;
+}
+/** Empty or filled — we look at the length only, never send the text. */
+function fieldState(el: Element): "empty" | "filled" {
+  const v = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : (el as HTMLElement).innerText;
+  return v.trim().length > 0 ? "filled" : "empty";
+}
+
 function scan(): PageElement[] {
   const all = Array.from(document.querySelectorAll(SELECTOR)).filter(isVisible);
   // Drop elements nested inside another candidate with the same label (e.g. <a><span role=button>).
@@ -56,6 +68,7 @@ function scan(): PageElement[] {
       y: Math.round(r.top + r.height / 2),
       w: Math.round(r.width),
       h: Math.round(r.height),
+      ...(isTextField(el) ? { field: fieldState(el) } : {}),
     };
   });
 }
@@ -85,7 +98,11 @@ function clear() {
   redraw = null;
   layer?.remove();
   layer = null;
-  for (const el of watched) el.removeEventListener("click", onWatchedClick, true);
+  for (const el of watched) {
+    el.removeEventListener("click", onWatchedClick, true);
+    el.removeEventListener("change", onWatchedClick, true);
+    el.removeEventListener("keydown", onWatchedEnter, true);
+  }
   watched.clear();
 }
 
@@ -100,7 +117,17 @@ function place(el: Element, cls: string, extra: Partial<CSSStyleDeclaration> = {
 
 function watch(el: Element) {
   watched.add(el);
-  el.addEventListener("click", onWatchedClick, true);
+  if (isTextField(el)) {
+    // A typing step is done when the user presses Enter or leaves the box with text in it.
+    el.addEventListener("change", onWatchedClick, true);
+    el.addEventListener("keydown", onWatchedEnter, true);
+  } else {
+    el.addEventListener("click", onWatchedClick, true);
+  }
+}
+
+function onWatchedEnter(e: Event) {
+  if ((e as KeyboardEvent).key === "Enter") onWatchedClick(e);
 }
 
 function onWatchedClick(e: Event) {
@@ -139,7 +166,11 @@ function choices(ns: number[]) {
   redraw = () => {
     layer?.remove();
     layer = null;
-    els.forEach((el, i) => { place(el, "waylo-num").textContent = String(i + 1); });
+    els.forEach((el, i) => {
+      const r = el.getBoundingClientRect();
+      const d = place(el, "waylo-num", { left: `${r.left + 4}px`, top: `${r.top + 4}px` });
+      d.textContent = String(i + 1);
+    });
   };
   redraw();
   els.forEach(watch);

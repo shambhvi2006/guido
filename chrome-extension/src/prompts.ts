@@ -15,23 +15,33 @@ export function languageRule(lang: Lang): string {
 
 export function elementList(els: PageElement[]): string {
   return els
-    .map((e) => `${e.n}. [${e.role || e.tag}] ${e.label || "(no label)"}`)
+    .map((e) => `${e.n}. [${e.field ? `text box, ${e.field}` : e.role || e.tag}] ${e.label || "(no label)"}`)
     .join("\n");
 }
 
 export function nextStepPrompt(task: string, title: string, url: string, els: PageElement[], done: string[], lang: Lang): string {
-  return `You help an elderly first-time computer user do one task on a web page, one click at a time.
+  return `You guide an elderly first-time computer user through ONE task on a web page, one small step at a time.
 Task: "${task}"
 Page: "${title}" (${url})
 Steps already done: ${done.length ? done.map((d, i) => `${i + 1}) ${d}`).join("; ") : "none"}
 
-Numbered clickable elements visible now:
+Numbered elements visible now ("text box, empty" / "text box, filled" tells you if something is typed in it):
 ${elementList(els)}
 
-Which ONE element should the user click next? ${languageRule(lang)} Keep it under 12 words.
-If two or three elements look equally right, list them in "choices" instead of guessing.
-If the task is already finished, use number 0.
-Answer ONLY with JSON: {"number": <n or 0>, "choices": [<n>, ...], "instruction": "..."}`;
+Choose the ONE next element.
+- If the next step is typing, use "action":"type", put the words to type in "text", and say exactly what to type, e.g. Type "India" in the search box.
+- If a text box the user needs is already filled, the next step is usually the button next to it.
+- Otherwise use "action":"click" and name the button or link by its label.
+- "instruction": one short friendly sentence, under 14 words. ${languageRule(lang)}
+- Use "choices" ONLY when 2–4 elements have the SAME or nearly the same label and you truly can't tell which one is right. Otherwise "choices" is [].
+- If the task is already finished, use number 0 and say so.
+
+Examples:
+{"number":3,"action":"type","text":"India","choices":[],"instruction":"Type India in the search box."}
+{"number":4,"action":"click","text":"","choices":[],"instruction":"Now click the Search button."}
+{"number":0,"action":"click","text":"","choices":[],"instruction":"Done! The India page is open."}
+
+Answer ONLY with JSON like the examples.`;
 }
 
 /** A visible form field (never its value, never password fields). */
@@ -69,6 +79,29 @@ export interface NextStep {
   number: number; // 0 = task done
   choices: number[];
   instruction: string;
+  action?: "click" | "type";
+  text?: string;
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * "Which one?" only for look-alikes: keep the choices whose label matches the
+ * chosen element's label (same, or one contains the other). If the
+ * instruction names the chosen element, or fewer than 2 look-alikes remain,
+ * there's nothing to ask: point at [step.number].
+ */
+export function lookAlikeChoices(step: NextStep, els: PageElement[]): number[] {
+  if (step.choices.length < 2) return [];
+  const main = step.number >= 1 ? step.number : step.choices[0];
+  const mainLabel = norm(els[main - 1]?.label ?? "");
+  if (mainLabel.length >= 3 && norm(step.instruction).includes(mainLabel)) return [];
+  const similar = (n: number) => {
+    const l = norm(els[n - 1]?.label ?? "");
+    return l === mainLabel || (l.length >= 3 && mainLabel.length >= 3 && (l.includes(mainLabel) || mainLabel.includes(l)));
+  };
+  const keep = step.choices.filter(similar);
+  return keep.length >= 2 ? keep.slice(0, 4) : [];
 }
 
 /** Parse the model's reply. Returns null if it isn't usable. */
@@ -85,7 +118,9 @@ export function parseNextStep(text: string, max: number): NextStep | null {
     if (!Number.isInteger(number) || number < 0 || number > max) {
       return choices.length >= 2 ? { number: choices[0], choices: choices.slice(0, 4), instruction: String(o.instruction ?? "") } : null;
     }
-    return { number, choices: choices.length >= 2 ? choices.slice(0, 4) : [], instruction: String(o.instruction ?? "") };
+    const action = o.action === "type" ? "type" : "click";
+    const toType = typeof o.text === "string" ? o.text.slice(0, 80) : "";
+    return { number, choices: choices.length >= 2 ? choices.slice(0, 4) : [], instruction: String(o.instruction ?? ""), action, text: toType };
   } catch {
     return null;
   }

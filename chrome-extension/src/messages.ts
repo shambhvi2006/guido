@@ -8,6 +8,8 @@ export interface PageElement {
   y: number;
   w: number;
   h: number;
+  /** Text boxes only: whether something is typed in it. The text itself is never read. */
+  field?: "empty" | "filled";
 }
 
 export interface FieldInfo { n: number; label: string; placeholder: string; type: string }
