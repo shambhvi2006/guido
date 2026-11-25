@@ -1,51 +1,219 @@
-// Guido side panel: task box → numbered element list + task go to the model
-// (Firebase AI Logic hybrid: Gemini Nano in Chrome first, cloud fallback) →
-// red dot on the element + spoken instruction → user clicks → next step.
+// Guido app: runs in the floating widget on the page (sidepanel.html?mode=widget,
+// opened by the toolbar icon or Alt+G) and in Chrome's side panel.
+//
+// Task → numbered list of the page's elements → Firebase AI Logic (Gemini Nano
+// in Chrome first, cloud fallback) → red dot + bubble on the element, spoken →
+// the user clicks/types → next step. The task survives page navigation: its
+// state lives in chrome.storage.session per tab, and a new widget picks it up.
 import { initializeApp, type FirebaseApp } from "firebase/app";
-import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
+import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider } from "firebase/app-check";
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel } from "firebase/ai";
 import { appCheckDebugToken, appCheckSiteKey, cloudModel, firebaseConfig } from "@firebase-config";
 import type { FromContent, PageElement, ToContent } from "./messages";
-import { type Lang, nextStepPrompt, parseNextStep, UI, formPrompt, parseFormExplain, pickKey, lookAlikeChoices } from "./prompts";
+import {
+  type Lang, nextStepPrompt, parseNextStep, UI, formPrompt, parseFormExplain, pickKey, lookAlikeChoices, explainPagePrompt,
+} from "./prompts";
 import { textCheck, webCheck, safetyPrompt, parseVerdict, type Verdict } from "./safety";
 import * as family from "./family";
+
+const WIDGET = new URLSearchParams(location.search).get("mode") === "widget";
+if (WIDGET) document.body.classList.add("widget");
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const langSel = $<HTMLSelectElement>("lang");
 const taskBox = $<HTMLTextAreaElement>("task");
 const goBtn = $<HTMLButtonElement>("go");
-const stopBtn = $<HTMLButtonElement>("stop");
+const micBtn = $<HTMLButtonElement>("mic");
 const result = $<HTMLDivElement>("result");
 const badge = $<HTMLSpanElement>("badge");
 const status = $<HTMLDivElement>("status");
 const soundBox = $<HTMLInputElement>("sound");
+const slowBox = $<HTMLInputElement>("slow");
 const safeCard = $<HTMLDivElement>("safeCard");
 const formList = $<HTMLOListElement>("formList");
-let firebaseApp: FirebaseApp | null = null;
+const home = $<HTMLElement>("home");
+const guide = $<HTMLElement>("guide");
+const typeChip = $<HTMLSpanElement>("typeChip");
 
+let firebaseApp: FirebaseApp | null = null;
 const configured = !String(firebaseConfig.apiKey).startsWith("REPLACE");
 let model: GenerativeModel | null = null;
 let deviceModelStarted = false;
 
-// State of the running task.
+// ── State of the running task (saved per tab so it survives navigation) ──
+interface Run { task: string; done: string[]; running: boolean }
 let running = false;
 let task = "";
 let done: string[] = [];
 let tabId: number | null = null;
 let lastElements: PageElement[] = [];
 let lastInstruction = "";
-const MAX_STEPS = 15;
-let nextTimer: ReturnType<typeof setTimeout> | undefined;
 let lastSource = "";
 let pendingPick: { key: string; choices: number[] } | null = null;
-let stuckTimer: ReturnType<typeof setTimeout> | undefined;
 let pageHost = "";
+const MAX_STEPS = 15;
+const AI_TIMEOUT_MS = 45_000;
+let nextTimer: ReturnType<typeof setTimeout> | undefined;
+let stuckTimer: ReturnType<typeof setTimeout> | undefined;
+let busy = false;
+
+const runKey = () => `run:${tabId}`;
+async function saveRun() {
+  if (tabId == null) return;
+  if (running) await chrome.storage.session.set({ [runKey()]: { task, done, running } satisfies Run });
+  else await chrome.storage.session.remove(runKey());
+}
+
+function lang(): Lang { return langSel.value as Lang; }
+function t(key: string): string { return UI[lang()][key] ?? UI["en-IN"][key] ?? key; }
+
+// ── Widget size: tell the page how tall we are, so the card fits its content ──
+function reportHeight() {
+  if (!WIDGET || tabId == null) return;
+  const h = Math.ceil(document.body.getBoundingClientRect().height);
+  chrome.tabs.sendMessage(tabId, { type: "widget", action: "resize", height: h } satisfies ToContent).catch(() => {});
+}
+new ResizeObserver(() => reportHeight()).observe(document.body);
+
+function applyLanguage() {
+  $("hello").textContent = t("hello");
+  taskBox.placeholder = t("placeholder");
+  goBtn.textContent = t("goBtn");
+  $("safeL").textContent = t("safeShort");
+  $("formL").textContent = t("formShort");
+  $("explainL").textContent = t("explainShort");
+  $("did").textContent = t("did");
+  $("settingsL").textContent = t("settings");
+  $("soundL").textContent = t("soundL");
+  $("slowL").textContent = t("slowL");
+  $("familyTitle").textContent = t("family");
+  $("familyHelp").textContent = t("familyHelp");
+  $("link").textContent = t("link");
+  $("unlink").textContent = t("unlink");
+  $("openPanel").textContent = t("openPanel");
+  document.documentElement.lang = lang().slice(0, 2);
+  void renderChips();
+}
+
+// ── Speech ───────────────────────────────────────────────────────────────
+let lastSpoken = "";
+function speak(text: string) {
+  lastSpoken = text;
+  speechSynthesis.cancel();
+  if (!soundBox.checked || !text) return; // Sound off: the text is on screen
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang();
+  u.rate = slowBox.checked ? 0.8 : 1;
+  const voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").startsWith(lang().slice(0, 2)));
+  if (voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+
+function say(text: string) {
+  result.textContent = text;
+  speak(text);
+}
+
+function thinking() {
+  result.innerHTML = '<span class="thinking"><i></i><i></i><i></i></span>';
+}
+
+function showBadge(source: string | undefined) {
+  badge.className = "";
+  if (source === "remembered") { badge.textContent = t("remembered"); badge.classList.add("mem"); }
+  else if (source === "ON_DEVICE" || source === "on_device") { badge.textContent = t("onDevice"); badge.classList.add("on"); }
+  else if (source) { badge.textContent = t("cloud"); badge.classList.add("cloud"); }
+  badge.hidden = !source;
+}
 
 function aiLabel(source: string | undefined): string {
   return source === "on_device" || source === "ON_DEVICE" ? "on_device" : source === "remembered" ? "remembered" : source ? "cloud" : "none";
 }
 
-/** No click on the pointed element for a minute = "stuck" for the family feed (once per step). */
+function showGuide(on: boolean) {
+  guide.hidden = !on;
+  home.hidden = on;
+  goBtn.disabled = on;
+}
+
+// ── Firebase ─────────────────────────────────────────────────────────────
+function initFirebase() {
+  if (!configured) { status.textContent = "Firebase config missing (src/firebase-config.ts)."; return; }
+  const app = initializeApp(firebaseConfig);
+  firebaseApp = app;
+  family.setApp(app);
+  // App Check debug provider: prints a debug token to this page's DevTools console.
+  (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = appCheckDebugToken;
+  try {
+    // reCAPTCHA can't load inside an extension (CSP). With only a debug token,
+    // use a provider that never loads it; the debug token is used instead.
+    const provider = appCheckSiteKey && appCheckSiteKey !== "REPLACE_ME"
+      ? new ReCaptchaV3Provider(appCheckSiteKey)
+      : new CustomProvider({ getToken: () => Promise.reject(new Error("No App Check provider: register the debug token")) });
+    initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
+  } catch (e) {
+    console.error("GUIDO_APPCHECK init failed", e);
+  }
+  const ai = getAI(app, { backend: new GoogleAIBackend() });
+  model = getGenerativeModel(ai, { mode: InferenceMode.PREFER_ON_DEVICE, inCloudParams: { model: cloudModel } });
+}
+
+/** Must run inside a user click (Chrome requires a user gesture to download Gemini Nano). */
+async function startDeviceModel() {
+  if (deviceModelStarted || !model) return;
+  deviceModelStarted = true;
+  const m = model as unknown as { initializeDeviceModel?: (cb?: (p: number) => void) => Promise<void> };
+  if (typeof m.initializeDeviceModel !== "function") return;
+  try {
+    await m.initializeDeviceModel((p) => { status.textContent = `⬇️ On-device AI: ${Math.round(p * 100)}%`; });
+    status.textContent = "";
+  } catch (e) {
+    console.warn("GUIDO_AI on-device model unavailable, will use cloud", e);
+  }
+}
+
+async function ask(prompt: string, fn: string): Promise<{ text: string; source?: string }> {
+  const t0 = performance.now();
+  const res = await Promise.race([
+    model!.generateContent(prompt),
+    new Promise<never>((_, rej) => setTimeout(() => rej(new Error(`The AI took longer than ${AI_TIMEOUT_MS / 1000} s`)), AI_TIMEOUT_MS)),
+  ]);
+  const source = (res.response as unknown as { inferenceSource?: string }).inferenceSource;
+  console.info(`GUIDO_AI fn=${fn} source=${source} latencyMs=${Math.round(performance.now() - t0)}`);
+  showBadge(source);
+  return { text: res.response.text(), source };
+}
+
+// ── Talking to the page ──────────────────────────────────────────────────
+async function resolveTab(): Promise<number | null> {
+  if (WIDGET) {
+    const id = (await chrome.runtime.sendMessage({ type: "whoami" }).catch(() => null)) as number | null;
+    if (id != null) return id;
+  }
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab?.id ?? null;
+}
+
+/** Message the page; inject the page script once if it's missing (tab open before install/reload). */
+async function toContent<T>(msg: ToContent): Promise<T | null> {
+  if (tabId == null) tabId = await resolveTab();
+  if (tabId == null) { status.textContent = "No active tab."; return null; }
+  try {
+    return (await chrome.tabs.sendMessage(tabId, msg)) as T;
+  } catch (first) {
+    console.warn("GUIDO_PAGE no content script in tab, injecting", first);
+    try {
+      await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+      return (await chrome.tabs.sendMessage(tabId, msg)) as T;
+    } catch (e) {
+      console.error("GUIDO_PAGE can't reach this page", e);
+      status.textContent = "Guido can't reach this page — try reloading it (Cmd+R).";
+      return null;
+    }
+  }
+}
+
+// ── Guidance loop ────────────────────────────────────────────────────────
 function armStuckTimer() {
   clearTimeout(stuckTimer);
   stuckTimer = setTimeout(() => { if (running) void family.logEvent("stuck", task, pageHost, lang(), aiLabel(lastSource)); }, 60_000);
@@ -57,272 +225,254 @@ function scheduleNext(ms: number) {
   nextTimer = setTimeout(() => void nextStep(), ms);
 }
 
-function lang(): Lang { return langSel.value as Lang; }
-function t(key: string): string { return UI[lang()][key] ?? UI["en-IN"][key]; }
-
-function applyLanguage() {
-  $("taskLabel").textContent = t("label");
-  goBtn.textContent = t("go");
-  stopBtn.textContent = t("stop");
-  $("again").textContent = t("again");
-  $("soundLabel").textContent = t("sound");
-  $("safe").textContent = t("safe");
-  $("form").textContent = t("form");
-  $("familyTitle").textContent = t("family");
-  $("familyHelp").textContent = t("familyHelp");
-  $("link").textContent = t("link");
-  $("unlink").textContent = t("unlink");
-  document.documentElement.lang = lang().slice(0, 2);
-  chrome.storage.local.set({ lang: lang() });
-}
-
-let lastSpoken = "";
-function speak(text: string) {
-  lastSpoken = text;
-  speechSynthesis.cancel();
-  if (!soundBox.checked) return; // Sound off: the text is already shown in the panel
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang();
-  const voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").startsWith(lang().slice(0, 2)));
-  if (voice) u.voice = voice;
-  else console.warn(`GUIDO_LANG: no ${lang()} voice installed, using the default voice`);
-  speechSynthesis.speak(u);
-}
-
-function say(text: string) {
-  result.textContent = text;
-  if (text) speak(text);
-}
-
-function showBadge(source: string | undefined) {
-  if (source === "remembered") { badge.textContent = t("remembered"); badge.hidden = false; }
-  else if (source === "ON_DEVICE" || source === "on_device") { badge.textContent = t("onDevice"); badge.hidden = false; }
-  else if (source) { badge.textContent = t("cloud"); badge.hidden = false; }
-  else badge.hidden = true;
-}
-
-function initFirebase() {
-  if (!configured) { status.textContent = "Firebase config missing (src/firebase-config.ts)."; return; }
-  const app = initializeApp(firebaseConfig);
-  firebaseApp = app;
-  family.setApp(app);
-  // App Check debug provider: prints a debug token to this panel's DevTools
-  // console; register it in Firebase console → App Check → Manage debug tokens.
-  (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = appCheckDebugToken;
-  try {
-    initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
-  } catch (e) {
-    console.error("GUIDO_APPCHECK init failed", e);
-  }
-  const ai = getAI(app, { backend: new GoogleAIBackend() });
-  model = getGenerativeModel(ai, {
-    mode: InferenceMode.PREFER_ON_DEVICE,
-    inCloudParams: { model: cloudModel },
-  });
-}
-
-/** Must run inside a user click (Chrome requires a user gesture to download Gemini Nano). */
-async function startDeviceModel() {
-  if (deviceModelStarted || !model) return;
-  deviceModelStarted = true;
-  const m = model as unknown as { initializeDeviceModel?: (cb?: (p: number) => void) => Promise<void> };
-  if (typeof m.initializeDeviceModel !== "function") { status.textContent = "On-device model API not available in this SDK."; return; }
-  try {
-    await m.initializeDeviceModel((p) => { status.textContent = `Downloading on-device model… ${Math.round(p * 100)}%`; });
-    status.textContent = "";
-  } catch (e) {
-    console.warn("GUIDO_AI on-device model unavailable, will use cloud", e);
-    status.textContent = "On-device model not available — using cloud.";
-  }
-}
-
-async function activeTabId(): Promise<number | null> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tab?.id ?? null;
-}
-
-/**
- * Send a message to the page. If the page has no live Guido script (tabs that
- * were open before the extension was installed or reloaded), inject content.js
- * and try once more. Errors are shown in the panel, never swallowed silently.
- */
-async function toContent<T>(msg: ToContent): Promise<T | null> {
-  if (tabId == null) { status.textContent = "No active tab."; return null; }
-  try {
-    return (await chrome.tabs.sendMessage(tabId, msg)) as T;
-  } catch (first) {
-    console.warn("GUIDO_PAGE no content script in tab, injecting", first);
-    try {
-      await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
-      return (await chrome.tabs.sendMessage(tabId, msg)) as T;
-    } catch (e) {
-      console.error("GUIDO_PAGE can't reach this page", e);
-      status.textContent = "Guido can't reach this page: " + String((e as Error)?.message ?? e).slice(0, 120) +
-        " — try reloading the page (Cmd+R).";
-      return null;
-    }
-  }
-}
-
-/** Reject if [p] takes longer than [ms]. */
-function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
-  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${what} took longer than ${ms / 1000} s`)), ms))]);
-}
-const AI_TIMEOUT_MS = 45_000;
-
 async function nextStep() {
-  if (!running || !model) return;
-  if (done.length >= MAX_STEPS) { finish(t("done")); return; }
-  status.textContent = "1/3 Reading the page…";
-  const scan = await toContent<Extract<FromContent, { type: "scanResult" }>>({ type: "scan" });
-  if (!scan) { finish(t("noPage")); return; }
-  lastElements = scan.elements;
-  console.info(`GUIDO_PAGE scan: ${scan.elements.length} elements on ${scan.url}`);
-  if (!scan.elements.length) { status.textContent = "No buttons or links found on this page."; finish(t("fail")); return; }
-  result.textContent = t("thinking");
-  const prompt = nextStepPrompt(task, scan.title, scan.url, scan.elements, done, lang());
-  const t0 = performance.now();
-  const ticker = setInterval(() => { status.textContent = `2/3 Asking the AI… ${Math.round((performance.now() - t0) / 1000)} s`; }, 1000);
+  if (!running || !model || busy) return;
+  if (done.length >= MAX_STEPS) { finish(true); return; }
+  busy = true;
   try {
-    const res = await withTimeout(model.generateContent(prompt), AI_TIMEOUT_MS, "The AI");
-    clearInterval(ticker);
-    status.textContent = "3/3 Showing the step…";
-    const source = (res.response as unknown as { inferenceSource?: string }).inferenceSource;
-    const text = res.response.text();
-    console.info(`GUIDO_AI fn=nextStep source=${source} latencyMs=${Math.round(performance.now() - t0)}`);
-    showBadge(source);
+    $("stepChip").textContent = String(done.length + 1);
+    $("taskName").textContent = task;
+    typeChip.hidden = true;
+    thinking();
+    const scan = await toContent<Extract<FromContent, { type: "scanResult" }>>({ type: "scan" });
+    if (!scan) { finish(false, t("noPage")); return; }
+    lastElements = scan.elements;
+    try { pageHost = new URL(scan.url).hostname; } catch { pageHost = ""; }
+    // A page with nothing to click (e.g. the article you wanted) is fine: the AI can still say "done".
+    const { text, source } = await ask(nextStepPrompt(task, scan.title, scan.url, scan.elements, done, lang()), "nextStep");
+    status.textContent = "";
     const step = parseNextStep(text, scan.elements.length);
-    if (!step) { finish(t("fail")); return; }
-    if (step.number === 0) { finish(t("done")); if (step.instruction) say(step.instruction); return; }
+    if (!step) { finish(false, t("fail")); return; }
+    if (step.number === 0) { finish(true, step.instruction); return; }
     lastInstruction = step.instruction;
     lastSource = source ?? "";
     armStuckTimer();
-    // Only ask "Which one?" when the options really look alike.
     step.choices = lookAlikeChoices(step, scan.elements);
     console.info(`GUIDO_AI step n=${step.number} action=${step.action} choices=[${step.choices}] "${step.instruction}"`);
+    const typeText = step.action === "type" ? step.text ?? "" : "";
+    typeChip.textContent = typeText ? "⌨️ " + typeText : "";
+    typeChip.hidden = !typeText;
     if (step.choices.length >= 2) {
-      // "Which one?" memory: if the user picked one of these before for this
-      // site + step, point at it straight away.
+      // "Which one?" memory: the user's earlier pick for this site + step.
       const key = pickKey(scan.url, step.instruction);
       const picks = ((await chrome.storage.local.get("picks")).picks ?? {}) as Record<string, string>;
       const remembered = step.choices.find((n) => scan.elements[n - 1]?.label && scan.elements[n - 1].label === picks[key]);
       if (remembered) {
-        console.info(`GUIDO_AI fn=nextStep pick remembered: ${picks[key]}`);
         showBadge("remembered");
-        await toContent({ type: "point", n: remembered, label: step.instruction });
+        await toContent({ type: "point", n: remembered, label: step.instruction, step: done.length + 1, typeText });
         say(step.instruction);
       } else {
         pendingPick = { key, choices: step.choices };
-        await toContent({ type: "choices", ns: step.choices });
+        await toContent({ type: "choices", ns: step.choices, label: `${step.instruction} ${t("which")}` });
         say(`${step.instruction} ${t("which")}`);
       }
     } else {
-      const ok = await toContent<{ ok: boolean }>({ type: "point", n: step.number, label: step.instruction });
-      console.info(`GUIDO_PAGE point n=${step.number} ok=${ok?.ok}`);
-      status.textContent = ok?.ok ? "" : `Couldn't find element ${step.number} on the page any more — press Go again.`;
+      const ok = await toContent<{ ok: boolean }>({ type: "point", n: step.number, label: step.instruction, step: done.length + 1, typeText });
+      if (!ok?.ok) status.textContent = "I lost that button — press ✅ or ⏹ and try again.";
       say(step.instruction);
     }
+    await saveRun();
   } catch (e) {
-    clearInterval(ticker);
-    console.error(`GUIDO_AI fn=nextStep source=FAILED latencyMs=${Math.round(performance.now() - t0)}`, e);
-    finish(t("fail"));
-    status.textContent = "Error: " + String((e as Error)?.message ?? e).slice(0, 200);
+    console.error("GUIDO_AI fn=nextStep source=FAILED", e);
+    finish(false, t("fail"));
+    status.textContent = "Error: " + String((e as Error)?.message ?? e).slice(0, 160);
+  } finally {
+    busy = false;
   }
 }
 
-function finish(message: string) {
-  if (running && message === t("done")) void family.logEvent("task_completed", task, pageHost, lang(), aiLabel(lastSource));
-  clearTimeout(stuckTimer);
-  pendingPick = null;
-  running = false;
-  clearTimeout(nextTimer);
-  goBtn.disabled = false;
-  toContent({ type: "clear" });
-  say(message);
-}
-
-goBtn.addEventListener("click", async () => {
-  task = taskBox.value.trim();
-  if (!task) return;
+async function start(text: string) {
+  task = text.trim();
+  if (!task) { taskBox.focus(); return; }
   if (!configured || !model) { say(t("notConfigured")); return; }
   void startDeviceModel(); // user gesture → allowed to start the Nano download
-  tabId = await activeTabId();
+  safeCard.hidden = true;
+  formList.replaceChildren();
+  $("formTitle").hidden = true;
+  tabId = tabId ?? (await resolveTab());
   try { pageHost = new URL((await chrome.tabs.get(tabId!)).url ?? "").hostname; } catch { pageHost = ""; }
   void family.logEvent("task_started", task, pageHost, lang(), "none");
+  await remember(task);
   running = true;
   done = [];
-  goBtn.disabled = true;
+  showGuide(true);
+  await saveRun();
   await nextStep();
+}
+
+function finish(success: boolean, message?: string) {
+  if (running && success) {
+    void family.logEvent("task_completed", task, pageHost, lang(), aiLabel(lastSource));
+    void toContent({ type: "celebrate", text: t("celebrate") });
+  } else {
+    void toContent({ type: "clear" });
+  }
+  clearTimeout(stuckTimer);
+  clearTimeout(nextTimer);
+  pendingPick = null;
+  running = false;
+  void saveRun();
+  showGuide(false);
+  taskBox.value = "";
+  const msg = success ? [message, t("anything")].filter(Boolean).join(" ") : message ?? t("stopped");
+  $("hello").textContent = msg;
+  speak(msg);
+}
+
+/** "✅ I did it": for clicks the page didn't report (menus, custom widgets). */
+function markDone() {
+  if (!running) return;
+  clearTimeout(stuckTimer);
+  void toContent({ type: "clear" });
+  done.push(lastInstruction);
+  void saveRun();
+  scheduleNext(300);
+}
+
+// ── Recent tasks + suggestions (like the Mac app's Recent list) ──────────
+interface Recent { task: string; host: string }
+async function remember(text: string) {
+  const v = await chrome.storage.local.get("recent");
+  const list = ((v.recent ?? []) as Recent[]).filter((r) => !(r.task.toLowerCase() === text.toLowerCase() && r.host === pageHost));
+  list.unshift({ task: text, host: pageHost });
+  await chrome.storage.local.set({ recent: list.slice(0, 20) });
+}
+
+async function renderChips() {
+  const box = $("chips");
+  box.replaceChildren();
+  let host = pageHost;
+  if (!host && tabId != null) { try { host = new URL((await chrome.tabs.get(tabId)).url ?? "").hostname; } catch { /* */ } }
+  const recent = (((await chrome.storage.local.get("recent")).recent ?? []) as Recent[]);
+  const mine = recent.filter((r) => r.host === host).slice(0, 3).map((r) => r.task);
+  const items: { text: string; recent: boolean }[] = [
+    ...mine.map((text) => ({ text, recent: true })),
+    ...["s1", "s2", "s3", "s4"].map((k) => ({ text: t(k), recent: false })),
+  ].slice(0, 6);
+  for (const it of items) {
+    const b = document.createElement("button");
+    b.className = "chip" + (it.recent ? " recent" : "");
+    b.textContent = it.text;
+    b.addEventListener("click", () => { taskBox.value = it.text; void start(it.text); });
+    box.appendChild(b);
+  }
+}
+
+// ── Voice input (the Mac app's mic) ──────────────────────────────────────
+type Rec = { lang: string; interimResults: boolean; start(): void; stop(): void;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null };
+const SR = (window as unknown as { webkitSpeechRecognition?: new () => Rec; SpeechRecognition?: new () => Rec });
+const RecCtor = SR.SpeechRecognition ?? SR.webkitSpeechRecognition;
+let rec: Rec | null = null;
+micBtn.hidden = !RecCtor;
+micBtn.addEventListener("click", () => {
+  if (!RecCtor) return;
+  if (rec) { rec.stop(); return; }
+  rec = new RecCtor();
+  rec.lang = lang();
+  rec.interimResults = true;
+  micBtn.classList.add("listening");
+  status.textContent = t("listening");
+  rec.onresult = (e) => {
+    taskBox.value = Array.from(e.results).map((r) => r[0].transcript).join(" ");
+  };
+  rec.onerror = (e) => {
+    console.warn("GUIDO_MIC", e.error);
+    status.textContent = t("micOff");
+  };
+  rec.onend = () => {
+    micBtn.classList.remove("listening");
+    rec = null;
+    if (status.textContent === t("listening")) status.textContent = "";
+    if (taskBox.value.trim()) void start(taskBox.value);
+  };
+  try { rec.start(); } catch { status.textContent = t("micOff"); micBtn.classList.remove("listening"); rec = null; }
 });
 
-stopBtn.addEventListener("click", () => finish(""));
-
-langSel.addEventListener("change", applyLanguage);
-soundBox.addEventListener("change", () => { chrome.storage.local.set({ sound: soundBox.checked }); if (!soundBox.checked) speechSynthesis.cancel(); });
-$("again").addEventListener("click", () => { if (lastSpoken) { const keep = lastSpoken; speak(keep); } });
-
-// ── Is this page safe? ──────────────────────────────────────────────────
+// ── Is this page safe? ───────────────────────────────────────────────────
 function showVerdict(v: Verdict) {
   const title = v.risk === "safe" ? t("safeTitle") : v.risk === "careful" ? t("carefulTitle") : t("dangerTitle");
   safeCard.className = "card " + v.risk;
   safeCard.textContent = [title, v.reason, v.todo].filter(Boolean).join("\n\n");
-  safeCard.style.whiteSpace = "pre-line";
   safeCard.hidden = false;
+  requestAnimationFrame(() => safeCard.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   speak([title, v.reason, v.todo].filter(Boolean).join(". "));
-  if (v.risk === "danger") void family.logEvent("scam_warning", "", pageHost, lang(), "none");
+  if (v.risk === "danger") {
+    void toContent({ type: "warn", text: `${title} · ${v.reason}` });
+    void family.logEvent("scam_warning", "", pageHost, lang(), "none");
+  }
+}
+
+function cardThinking() {
+  safeCard.hidden = false;
+  safeCard.className = "card";
+  safeCard.innerHTML = '<span class="thinking"><i></i><i></i><i></i></span>';
 }
 
 $("safe").addEventListener("click", async () => {
-  tabId = await activeTabId();
+  formList.replaceChildren(); $("formTitle").hidden = true;
   const facts = await toContent<Extract<FromContent, { type: "pageFactsResult" }>>({ type: "pageFacts" });
   if (!facts) { say(t("noPage")); return; }
   try { pageHost = new URL(facts.url).hostname; } catch { pageHost = ""; }
   const fill = (s: string, x = "", y = "") => s.replace("{x}", x).replace("{y}", y);
-  const web = webCheck(facts);
-  const local = web ?? textCheck(`${facts.title}\n${facts.text}`);
+  const local = webCheck(facts) ?? textCheck(`${facts.title}\n${facts.text}`);
   if (local?.level === "danger") {
     console.info(`GUIDO_SAFE local DANGER why=${local.why} phrase=${local.phrase} detail=${local.detail ?? ""}`);
     const reason = local.why === "brand" ? fill(t("dangerBrand"), local.phrase, local.detail)
       : local.why === "card" ? t("dangerCard")
       : local.why === "otp-domain" ? fill(t("dangerOtp"), "", local.detail)
       : fill(t("dangerLocal"), local.phrase.toUpperCase());
-    badge.hidden = true;
     showVerdict({ risk: "danger", reason, todo: t("dangerDo") });
     return;
   }
   const careful: Verdict | null = local ? { risk: "careful", reason: t("carefulLocal"), todo: "" } : null;
   if (!model) { showVerdict(careful ?? { risk: "careful", reason: t("unknown"), todo: "" }); return; }
   void startDeviceModel();
-  safeCard.hidden = false; safeCard.className = "card"; safeCard.textContent = t("checking");
-  const t0 = performance.now();
+  cardThinking();
   try {
-    const res = await model.generateContent(safetyPrompt(facts, lang()));
-    const source = (res.response as unknown as { inferenceSource?: string }).inferenceSource;
-    console.info(`GUIDO_AI fn=safety source=${source} latencyMs=${Math.round(performance.now() - t0)}`);
-    showBadge(source);
-    const v = parseVerdict(res.response.text());
+    const { text } = await ask(safetyPrompt(facts, lang()), "safety");
+    const v = parseVerdict(text);
     // The AI may raise amber to red, never lower it.
     showVerdict(v?.risk === "danger" ? v : careful ?? v ?? { risk: "careful", reason: t("unknown"), todo: "" });
   } catch (e) {
-    console.error(`GUIDO_AI fn=safety source=FAILED`, e);
+    console.error("GUIDO_AI fn=safety source=FAILED", e);
     showVerdict(careful ?? { risk: "careful", reason: t("unknown"), todo: "" });
   }
 });
 
-// ── Explain this form ───────────────────────────────────────────────────
+// ── Explain this page (the Android app's "Read this to me", for the web) ──
+$("explain").addEventListener("click", async () => {
+  formList.replaceChildren(); $("formTitle").hidden = true;
+  const facts = await toContent<Extract<FromContent, { type: "pageFactsResult" }>>({ type: "pageFacts" });
+  if (!facts) { say(t("noPage")); return; }
+  cardThinking();
+  if (facts.text.length < 40) { safeCard.textContent = t("explainEmpty"); speak(t("explainEmpty")); return; }
+  if (!model) { safeCard.textContent = t("notConfigured"); return; }
+  void startDeviceModel();
+  try {
+    const { text } = await ask(explainPagePrompt(facts.title, facts.url, facts.text, lang()), "explainPage");
+    safeCard.textContent = "📖 " + text.trim();
+    speak(text.trim());
+  } catch (e) {
+    console.error("GUIDO_AI fn=explainPage source=FAILED", e);
+    safeCard.textContent = t("fail");
+  }
+});
+
+// ── Explain this form ────────────────────────────────────────────────────
 $("form").addEventListener("click", async () => {
-  tabId = await activeTabId();
+  safeCard.hidden = true;
   const res = await toContent<Extract<FromContent, { type: "formFieldsResult" }>>({ type: "formFields" });
   formList.replaceChildren();
   $("formTitle").hidden = true;
   if (!res) { say(t("noPage")); return; }
-  if (!res.fields.length) { say(t("noFields")); return; }
-  // Show the field names at once; fill in explanations when the AI answers.
+  if (!res.fields.length) { cardThinking(); safeCard.textContent = t("noFields"); speak(t("noFields")); return; }
   const items = res.fields.map((f) => {
     const li = document.createElement("li");
     li.tabIndex = 0;
     li.textContent = f.label || f.placeholder || f.type;
-    const go = () => void toContent({ type: "pointField", n: f.n });
+    const go = () => void toContent({ type: "pointField", n: f.n, label: li.textContent ?? "" });
     li.addEventListener("click", go);
     li.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
     formList.appendChild(li);
@@ -330,31 +480,23 @@ $("form").addEventListener("click", async () => {
   });
   $("formTitle").textContent = t("formTitle");
   $("formTitle").hidden = false;
-  if (!model) { result.textContent = t("notConfigured"); return; }
+  if (!model) return;
   void startDeviceModel();
-  result.textContent = t("thinking");
-  const t0 = performance.now();
   try {
     const title = (await chrome.tabs.get(tabId!)).title ?? "";
-    const out = await model.generateContent(formPrompt(res.fields, title, lang()));
-    const source = (out.response as unknown as { inferenceSource?: string }).inferenceSource;
-    console.info(`GUIDO_AI fn=form source=${source} latencyMs=${Math.round(performance.now() - t0)}`);
-    showBadge(source);
-    const explained = parseFormExplain(out.response.text(), res.fields.length);
+    const { text } = await ask(formPrompt(res.fields, title, lang()), "form");
+    const explained = parseFormExplain(text, res.fields.length);
     for (const e of explained) {
-      const li = items[e.n - 1];
       const f = res.fields[e.n - 1];
-      li.textContent = `${f.label || f.placeholder || f.type}: ${e.explain}`;
+      items[e.n - 1].textContent = `${f.label || f.placeholder || f.type}: ${e.explain}`;
     }
-    result.textContent = "";
     speak(explained.map((e) => e.explain).join(" "));
   } catch (e) {
     console.error("GUIDO_AI fn=form source=FAILED", e);
-    result.textContent = t("fail");
   }
 });
 
-// ── Family link ─────────────────────────────────────────────────────────
+// ── Family link ──────────────────────────────────────────────────────────
 async function renderFamily() {
   const linked = await family.linkedFamily();
   $("familyStatus").textContent = linked ? t("linked") : "";
@@ -367,9 +509,29 @@ $("link").addEventListener("click", async () => {
 });
 $("unlink").addEventListener("click", async () => { await family.unlink(); void renderFamily(); });
 
-// The content script reports a click on the element we pointed at.
+// ── Buttons, keys, settings ──────────────────────────────────────────────
+goBtn.addEventListener("click", () => void start(taskBox.value));
+taskBox.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void start(taskBox.value); }
+});
+$("did").addEventListener("click", markDone);
+$("again").addEventListener("click", () => speak(lastSpoken || result.textContent || ""));
+$("stop").addEventListener("click", () => finish(false));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && running) finish(false); });
+$("openPanel").addEventListener("click", async () => {
+  if (tabId == null) return;
+  try { await chrome.sidePanel.open({ tabId }); } catch (e) { console.warn("GUIDO side panel", e); }
+});
+
+langSel.addEventListener("change", () => { void chrome.storage.local.set({ lang: lang() }); applyLanguage(); });
+soundBox.addEventListener("change", () => { void chrome.storage.local.set({ sound: soundBox.checked }); if (!soundBox.checked) speechSynthesis.cancel(); });
+slowBox.addEventListener("change", () => void chrome.storage.local.set({ slow: slowBox.checked }));
+
+// Messages from the page: a click on the pointed element, or Esc.
 chrome.runtime.onMessage.addListener((msg: FromContent, sender) => {
-  if (msg.type !== "clicked" || !running || sender.tab?.id !== tabId) return;
+  if (sender.tab?.id !== tabId) return;
+  if (msg.type === "escape" && running) { finish(false); return; }
+  if (msg.type !== "clicked" || !running) return;
   const label = lastElements[msg.n - 1]?.label ?? "";
   clearTimeout(stuckTimer);
   if (pendingPick && pendingPick.choices.includes(msg.n) && label) {
@@ -377,26 +539,46 @@ chrome.runtime.onMessage.addListener((msg: FromContent, sender) => {
     void chrome.storage.local.get("picks").then((v) => {
       const picks = (v.picks ?? {}) as Record<string, string>;
       picks[key] = label;
-      // keep it small: newest 200 picks
-      const entries = Object.entries(picks).slice(-200);
-      return chrome.storage.local.set({ picks: Object.fromEntries(entries) });
+      return chrome.storage.local.set({ picks: Object.fromEntries(Object.entries(picks).slice(-200)) });
     });
   }
   pendingPick = null;
   done.push(lastInstruction || label);
-  // Give the page a moment to react (navigation / menu opening), then rescan.
+  void saveRun(); // before the page navigates away and takes this widget with it
   scheduleNext(1200);
 });
 
-// A full navigation reloads the content script: rescan once the tab is loaded.
-chrome.tabs.onUpdated.addListener((id, info) => {
-  if (running && id === tabId && info.status === "complete") scheduleNext(800);
-});
+// Side panel only: the panel outlives navigation, so rescan when the tab reloads.
+// (The widget is reloaded with the page and resumes from saved state instead.)
+if (!WIDGET) {
+  chrome.tabs.onUpdated.addListener((id, info) => {
+    if (running && id === tabId && info.status === "complete") scheduleNext(800);
+  });
+  chrome.tabs.onActivated.addListener(({ tabId: id }) => { if (!running) { tabId = id; pageHost = ""; void renderChips(); } });
+}
 
-chrome.storage.local.get(["lang", "sound"]).then((v) => {
+// ── Start up ─────────────────────────────────────────────────────────────
+void (async () => {
+  initFirebase();
+  tabId = await resolveTab();
+  const v = await chrome.storage.local.get(["lang", "sound", "slow"]);
   if (v.lang) langSel.value = v.lang as string;
   if (v.sound === false) soundBox.checked = false;
+  if (v.slow === true) slowBox.checked = true;
   applyLanguage();
   void renderFamily();
-});
-initFirebase();
+  // Resume a task that was running when the page navigated.
+  if (tabId != null) {
+    const saved = (await chrome.storage.session.get(runKey()))[runKey()] as Run | undefined;
+    if (saved?.running) {
+      task = saved.task; done = saved.done; running = true;
+      showGuide(true);
+      $("stepChip").textContent = String(done.length + 1);
+      $("taskName").textContent = task;
+      thinking();
+      scheduleNext(700);
+    }
+  }
+  if (!running && (!WIDGET || new URLSearchParams(location.search).has("focus"))) setTimeout(() => taskBox.focus(), 150);
+  reportHeight();
+})();

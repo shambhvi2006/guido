@@ -3,3 +3,5 @@ dist/
 .test/
 src/firebase-config.ts
 .npm-install.log
+e2e/.ext/
+e2e/shots/

@@ -18,13 +18,17 @@ export type ToContent =
   | { type: "scan" }
   | { type: "pageFacts" }
   | { type: "formFields" }
-  | { type: "pointField"; n: number }
-  | { type: "point"; n: number; label: string }
-  | { type: "choices"; ns: number[] }
+  | { type: "pointField"; n: number; label?: string }
+  | { type: "point"; n: number; label: string; step?: number; typeText?: string }
+  | { type: "choices"; ns: number[]; label?: string }
+  | { type: "celebrate"; text: string }
+  | { type: "warn"; text: string }
+  | { type: "widget"; action: "toggle" | "open" | "close" | "minimize" | "resize"; height?: number }
   | { type: "clear" };
 
 export type FromContent =
   | { type: "scanResult"; url: string; title: string; elements: PageElement[] }
   | { type: "clicked"; n: number }
+  | { type: "escape" }
   | { type: "pageFactsResult"; url: string; title: string; text: string; fieldLabels: string[] }
   | { type: "formFieldsResult"; fields: FieldInfo[] };

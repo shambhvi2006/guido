@@ -14,6 +14,7 @@ export function languageRule(lang: Lang): string {
 }
 
 export function elementList(els: PageElement[]): string {
+  if (!els.length) return "(nothing clickable on this page)";
   return els
     .map((e) => `${e.n}. [${e.field ? `text box, ${e.field}` : e.role || e.tag}] ${e.label || "(no label)"}`)
     .join("\n");
@@ -66,6 +67,18 @@ export function parseFormExplain(text: string, max: number): { n: number; explai
       .map((f: { n?: unknown; explain?: unknown }) => ({ n: Number(f.n), explain: String(f.explain ?? "").trim() }))
       .filter((f: { n: number; explain: string }) => Number.isInteger(f.n) && f.n >= 1 && f.n <= max && f.explain);
   } catch { return []; }
+}
+
+/** "Explain this page": a short, simple summary of the visible text. */
+export function explainPagePrompt(title: string, url: string, text: string, lang: Lang): string {
+  return `Explain this web page to an elderly first-time computer user in simple ${languageName(lang)}.
+Say what the page is, the most important thing on it, and what they can do here. At most 4 short sentences.
+If it asks for an OTP, PIN, card or bank details, add one sentence warning them.
+Page: "${title}" (${url})
+Visible text:
+"""
+${text.slice(0, 4000)}
+"""`;
 }
 
 /** Key for "Which one?" memory: site + step text, normalized. */
@@ -128,6 +141,28 @@ export function parseNextStep(text: string, max: number): NextStep | null {
 
 export const UI: Record<Lang, Record<string, string>> = {
   "en-IN": {
+    "hello": "Hi! What would you like to do on this page?",
+    "placeholder": "e.g. find the contact page",
+    "goBtn": "Go ▶",
+    "safeShort": "Is this safe?",
+    "formShort": "Explain form",
+    "explainShort": "Explain page",
+    "did": "✅ I did it",
+    "settings": "⚙️ Settings",
+    "soundL": "🔊 Sound",
+    "slowL": "🐢 Speak slowly",
+    "openPanel": "Open as side panel",
+    "anything": "🎉 All done! Anything else?",
+    "s1": "Search this site",
+    "s2": "Find the contact page",
+    "s3": "Log in",
+    "s4": "Go to the home page",
+    "listening": "Listening… speak now",
+    "micOff": "Voice typing isn't available here — please type.",
+    "reading": "Reading the page…",
+    "explainEmpty": "This page has very little text to explain.",
+    "stopped": "Stopped. What would you like to do?",
+    "celebrate": "🎉 All done!",
     "label": "What do you want to do on this page?",
     "go": "Go",
     "stop": "Stop",
@@ -168,6 +203,28 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   // MACHINE-TRANSLATED — please have a native speaker check.
   "hi-IN": {
+    "hello": "नमस्ते! इस पेज पर आप क्या करना चाहते हैं?",
+    "placeholder": "जैसे: संपर्क पेज ढूँढो",
+    "goBtn": "चलें ▶",
+    "safeShort": "क्या यह सुरक्षित है?",
+    "formShort": "फ़ॉर्म समझाओ",
+    "explainShort": "पेज समझाओ",
+    "did": "✅ मैंने कर दिया",
+    "settings": "⚙️ सेटिंग्स",
+    "soundL": "🔊 आवाज़",
+    "slowL": "🐢 धीरे बोलो",
+    "openPanel": "साइड पैनल में खोलें",
+    "anything": "🎉 हो गया! और कुछ?",
+    "s1": "इस साइट पर खोजें",
+    "s2": "संपर्क पेज ढूँढो",
+    "s3": "लॉग इन करें",
+    "s4": "होम पेज पर जाएँ",
+    "listening": "सुन रहा हूँ… अब बोलिए",
+    "micOff": "यहाँ बोलकर लिखना उपलब्ध नहीं है — कृपया लिखें।",
+    "reading": "पेज पढ़ रहा हूँ…",
+    "explainEmpty": "इस पेज पर समझाने लायक ज़्यादा लिखा नहीं है।",
+    "stopped": "रोक दिया। आप क्या करना चाहते हैं?",
+    "celebrate": "🎉 हो गया!",
     "label": "इस पेज पर आप क्या करना चाहते हैं?",
     "go": "चलें",
     "stop": "रोकें",
@@ -208,6 +265,28 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   // MACHINE-TRANSLATED — please have a native speaker check.
   "pa-IN": {
+    "hello": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਇਸ ਪੰਨੇ ਉੱਤੇ ਤੁਸੀਂ ਕੀ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ?",
+    "placeholder": "ਜਿਵੇਂ: ਸੰਪਰਕ ਪੰਨਾ ਲੱਭੋ",
+    "goBtn": "ਚੱਲੋ ▶",
+    "safeShort": "ਕੀ ਇਹ ਸੁਰੱਖਿਅਤ ਹੈ?",
+    "formShort": "ਫ਼ਾਰਮ ਸਮਝਾਓ",
+    "explainShort": "ਪੰਨਾ ਸਮਝਾਓ",
+    "did": "✅ ਮੈਂ ਕਰ ਦਿੱਤਾ",
+    "settings": "⚙️ ਸੈਟਿੰਗਾਂ",
+    "soundL": "🔊 ਆਵਾਜ਼",
+    "slowL": "🐢 ਹੌਲੀ ਬੋਲੋ",
+    "openPanel": "ਸਾਈਡ ਪੈਨਲ ਵਿੱਚ ਖੋਲ੍ਹੋ",
+    "anything": "🎉 ਹੋ ਗਿਆ! ਹੋਰ ਕੁਝ?",
+    "s1": "ਇਸ ਸਾਈਟ ਉੱਤੇ ਖੋਜੋ",
+    "s2": "ਸੰਪਰਕ ਪੰਨਾ ਲੱਭੋ",
+    "s3": "ਲੌਗ ਇਨ ਕਰੋ",
+    "s4": "ਹੋਮ ਪੰਨੇ ਉੱਤੇ ਜਾਓ",
+    "listening": "ਸੁਣ ਰਿਹਾ ਹਾਂ… ਹੁਣ ਬੋਲੋ",
+    "micOff": "ਇੱਥੇ ਬੋਲ ਕੇ ਲਿਖਣਾ ਉਪਲਬਧ ਨਹੀਂ — ਕਿਰਪਾ ਕਰਕੇ ਲਿਖੋ।",
+    "reading": "ਪੰਨਾ ਪੜ੍ਹ ਰਿਹਾ ਹਾਂ…",
+    "explainEmpty": "ਇਸ ਪੰਨੇ ਉੱਤੇ ਸਮਝਾਉਣ ਲਈ ਜ਼ਿਆਦਾ ਲਿਖਿਆ ਨਹੀਂ।",
+    "stopped": "ਰੋਕ ਦਿੱਤਾ। ਤੁਸੀਂ ਕੀ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ?",
+    "celebrate": "🎉 ਹੋ ਗਿਆ!",
     "label": "ਇਸ ਪੰਨੇ ਉੱਤੇ ਤੁਸੀਂ ਕੀ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ?",
     "go": "ਚੱਲੋ",
     "stop": "ਰੋਕੋ",

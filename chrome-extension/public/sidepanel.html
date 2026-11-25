@@ -7,68 +7,150 @@
   <style>
     /* Guido design tokens — same values as android/app/src/main/res/values/colors.xml and the dashboard. */
     :root { --bg: #16212E; --card: #22303F; --elevated: #2C3D50; --fg: #FFF8F0; --muted: #C9C2B8;
-            --accent: #F28C28; --on-accent: #1A1206; --dot: #E53935; --radius: 16px;
-            --text: 20px; --text-l: 24px; --text-xl: 30px; }
+            --accent: #F28C28; --accent2: #E86A5B; --on-accent: #1A1206; --dot: #E53935; --radius: 16px;
+            --green: #2FA866; --blue: #3D8BFD; --purple: #9B6BFF; --yellow: #FFC94A;
+            --text: 18px; --text-l: 22px; }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: var(--text)/1.5 system-ui, "Noto Sans Devanagari", "Noto Sans Gurmukhi", sans-serif; }
-    h1 { font-size: var(--text-xl); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
-    h1::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 6px rgba(255,248,240,.25); }
-    label { display: block; font-size: var(--text); margin: 12px 0 6px; }
-    textarea, select { width: 100%; font: inherit; font-size: var(--text); padding: 12px; border-radius: var(--radius); border: 2px solid var(--elevated); background: var(--card); color: var(--fg); }
-    textarea { min-height: 96px; resize: vertical; }
-    textarea:focus, select:focus, input:focus { outline: 3px solid var(--accent); }
-    .row { display: flex; gap: 8px; margin-top: 12px; }
-    button { flex: 1; min-height: 64px; font: inherit; font-size: var(--text); font-weight: 600; border: 0; border-radius: var(--radius); cursor: pointer; background: var(--accent); color: var(--on-accent); }
-    button.secondary { background: var(--card); color: var(--fg); border: 2px solid rgba(242,140,40,.5); font-weight: 500; }
-    button:disabled { background: var(--elevated); color: var(--muted); cursor: default; }
-    #result { margin-top: 16px; padding: 16px; border-radius: var(--radius); background: var(--card); min-height: 64px; font-size: var(--text-l); }
-    #badge { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 999px; background: var(--elevated); font-size: 18px; }
-    #status { margin-top: 8px; color: var(--muted); font-size: 16px; }
-    .card { margin-top: 12px; padding: 16px; border-radius: var(--radius); font-size: var(--text-l); background: var(--card); }
-    .card.safe { background: #2e7d32; color: #fff; } .card.careful { background: #f9a825; color: #111; } .card.danger { background: #c62828; color: #fff; }
-    .sub { font-size: 18px; color: var(--muted); margin: 12px 0 4px; }
-    ol { padding-left: 28px; } ol li { margin: 8px 0; padding: 12px; border-radius: var(--radius); background: var(--card); cursor: pointer; font-size: 20px; }
-    ol li:hover, ol li:focus { outline: 3px solid var(--accent); }
-    label.check { display: flex; align-items: center; gap: 10px; min-height: 48px; }
-    label.check input { width: 28px; height: 28px; }
-    details { margin-top: 20px; } summary { font-size: 20px; min-height: 48px; cursor: pointer; }
-    input#code { flex: 1; font-size: 26px; letter-spacing: 4px; padding: 10px; border-radius: var(--radius); border: 2px solid var(--elevated); background: var(--card); color: var(--fg); width: 8ch; }
+    html, body { margin: 0; background: var(--bg); color: var(--fg);
+      font: var(--text)/1.45 system-ui, "Noto Sans Devanagari", "Noto Sans Gurmukhi", sans-serif; }
+    body { padding: 14px 14px 10px; }
+    body.widget { padding-top: 12px; overflow-y: auto; }
+    body.widget::-webkit-scrollbar { width: 8px; } body.widget::-webkit-scrollbar-thumb { background: var(--elevated); border-radius: 8px; }
+    [hidden] { display: none !important; }
+
+    /* Side panel header (the widget has its own coloured bar outside the iframe) */
+    .top { display: flex; align-items: center; gap: 10px; margin: -14px -14px 12px; padding: 12px 14px;
+      background: linear-gradient(100deg, #F28C28 0%, #F5A54A 45%, #E86A5B 100%); color: var(--on-accent); }
+    .top .logo { width: 18px; height: 18px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 4px rgba(255,248,240,.85); }
+    .top h1 { margin: 0; font-size: 22px; font-weight: 800; }
+    body.widget .top { display: none; }
+
+    .hello { font-size: var(--text-l); font-weight: 700; margin: 0 0 10px; }
+    .ask { position: relative; background: var(--card); border-radius: 18px; padding: 10px; border: 2px solid var(--elevated);
+      transition: border-color .2s, box-shadow .2s; }
+    .ask:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(242,140,40,.2); }
+    textarea { width: 100%; resize: none; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: 20px; min-height: 56px; }
+    textarea::placeholder { color: #8E97A3; }
+    .askRow { display: flex; gap: 8px; justify-content: flex-end; }
+    button { font: inherit; cursor: pointer; border: 0; border-radius: 14px; transition: transform .12s, background .2s, opacity .2s; }
+    button:active { transform: scale(.96); }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+    .go { min-height: 52px; padding: 0 22px; font-size: 20px; font-weight: 800; color: var(--on-accent);
+      background: linear-gradient(100deg, var(--accent), var(--accent2)); box-shadow: 0 6px 16px rgba(242,140,40,.35); }
+    .go:disabled { background: var(--elevated); color: var(--muted); box-shadow: none; cursor: default; }
+    .icon { width: 52px; min-height: 52px; font-size: 22px; background: var(--elevated); color: var(--fg); }
+    .icon.listening { background: var(--dot); animation: pulse 1s ease-in-out infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(229,57,53,.25); } }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+    .chip { padding: 8px 14px; min-height: 40px; font-size: 16px; border-radius: 999px; background: var(--card);
+      color: var(--fg); border: 1.5px solid rgba(242,140,40,.45); }
+    .chip:hover { background: var(--elevated); }
+    .chip.recent::before { content: "↻ "; color: var(--accent); }
+
+    .tools { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .tool { min-height: 84px; padding: 8px 6px; font-size: 15px; font-weight: 700; color: #fff; line-height: 1.2;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+    .tool .e { font-size: 26px; }
+    .t-green { background: linear-gradient(160deg, #36B873, #22895A); }
+    .t-blue { background: linear-gradient(160deg, #4C97FF, #2A6FD6); }
+    .t-purple { background: linear-gradient(160deg, #A77BFF, #7B4FE0); }
+
+    /* Guiding: the current step */
+    .guide { background: linear-gradient(160deg, #26384B, #1E2D3D); border-radius: 20px; padding: 14px; border: 2px solid rgba(242,140,40,.5);
+      animation: rise .3s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+    .stepHead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .stepChip { padding: 3px 12px; border-radius: 999px; background: var(--dot); color: #fff; font-weight: 800; font-size: 15px; }
+    .taskName { color: var(--muted); font-size: 15px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .instruction { font-size: 23px; font-weight: 700; line-height: 1.3; min-height: 30px; }
+    .typeChip { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 10px; background: #FDE7CF; color: var(--on-accent);
+      font: 700 18px/1.3 ui-monospace, monospace; }
+    .thinking { display: inline-flex; gap: 6px; vertical-align: middle; }
+    .thinking i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: bounce 1s infinite ease-in-out; }
+    .thinking i:nth-child(2) { animation-delay: .15s; background: var(--accent2); } .thinking i:nth-child(3) { animation-delay: .3s; background: var(--yellow); }
+    @keyframes bounce { 0%, 80%, 100% { transform: scale(.5); opacity: .5 } 40% { transform: scale(1); opacity: 1 } }
+    .row3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .did { min-height: 56px; font-size: 18px; font-weight: 800; background: linear-gradient(160deg, #36B873, #22895A); color: #fff; }
+    .sec { min-height: 56px; font-size: 22px; background: var(--elevated); color: var(--fg); }
+
+    #badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--elevated); font-size: 14px; white-space: nowrap; }
+    #badge.on { background: #1F4D36; color: #BFF2D3; } #badge.cloud { background: #1D3B63; color: #CFE3FF; } #badge.mem { background: #4A3A12; color: #FFE7A6; }
+
+    .card { margin-top: 12px; padding: 14px 16px; border-radius: var(--radius); font-size: 19px; background: var(--card); white-space: pre-line;
+      animation: rise .3s ease-out; }
+    .card.safe { background: linear-gradient(160deg, #36B873, #22895A); color: #fff; }
+    .card.careful { background: linear-gradient(160deg, #FFC94A, #F0A51C); color: #1A1206; }
+    .card.danger { background: linear-gradient(160deg, #E8504A, #B8231E); color: #fff; }
+    .sub { font-size: 16px; color: var(--muted); margin: 12px 0 4px; }
+    ol { padding-left: 0; list-style: none; margin: 6px 0 0; counter-reset: f; }
+    ol li { counter-increment: f; margin: 8px 0; padding: 10px 12px 10px 46px; position: relative; border-radius: 14px; background: var(--card); cursor: pointer; font-size: 17px; }
+    ol li::before { content: counter(f); position: absolute; left: 10px; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+      background: var(--blue); color: #fff; font-weight: 800; font-size: 15px; text-align: center; line-height: 26px; }
+    ol li:hover { background: var(--elevated); }
+
+    details { margin-top: 12px; border-radius: 14px; background: var(--card); padding: 4px 12px; }
+    summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 17px; color: var(--muted); }
+    .set { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; font-size: 17px; }
+    .set input[type=checkbox] { width: 26px; height: 26px; accent-color: var(--accent); }
+    select { font: inherit; font-size: 17px; padding: 8px 10px; border-radius: 12px; border: 2px solid var(--elevated); background: var(--bg); color: var(--fg); }
+    .famRow { display: flex; gap: 8px; }
+    input#code { flex: 1; min-width: 0; font-size: 22px; letter-spacing: 4px; padding: 8px 10px; border-radius: 12px; border: 2px solid var(--elevated); background: var(--bg); color: var(--fg); }
+    .small { min-height: 44px; padding: 0 14px; font-size: 16px; font-weight: 700; background: var(--elevated); color: var(--fg); }
+    .small.acc { background: var(--accent); color: var(--on-accent); }
+    #status { margin-top: 8px; color: var(--muted); font-size: 14px; min-height: 18px; }
   </style>
 </head>
 <body>
-  <h1>Guido</h1>
-  <label for="lang">Language / भाषा / ਭਾਸ਼ਾ</label>
-  <select id="lang">
-    <option value="en-IN">English</option>
-    <option value="hi-IN">हिंदी</option>
-    <option value="pa-IN">ਪੰਜਾਬੀ</option>
-  </select>
-  <label for="task" id="taskLabel">What do you want to do on this page?</label>
-  <textarea id="task" placeholder="e.g. find the contact page"></textarea>
-  <div class="row">
-    <button id="go">Go</button>
-    <button id="stop" class="secondary">Stop</button>
-  </div>
-  <div id="result" aria-live="polite"></div>
-  <span id="badge" hidden></span>
-  <div class="row">
-    <button id="again" class="secondary">🔁 Say it again</button>
-  </div>
-  <label class="check"><input type="checkbox" id="sound" checked> <span id="soundLabel">Sound</span></label>
-  <div class="row"><button id="safe" class="secondary">🛡️ Is this page safe?</button></div>
+  <header class="top"><span class="logo"></span><h1>Guido</h1></header>
+
+  <section id="home">
+    <p class="hello" id="hello">Hi! What would you like to do on this page?</p>
+    <div class="ask">
+      <textarea id="task" rows="2" placeholder="e.g. find the contact page"></textarea>
+      <div class="askRow">
+        <button id="mic" class="icon" title="Speak">🎤</button>
+        <button id="go" class="go">Go ▶</button>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="tools">
+      <button id="safe" class="tool t-green"><span class="e">🛡️</span><span id="safeL">Is this safe?</span></button>
+      <button id="form" class="tool t-blue"><span class="e">📝</span><span id="formL">Explain form</span></button>
+      <button id="explain" class="tool t-purple"><span class="e">📖</span><span id="explainL">Explain page</span></button>
+    </div>
+  </section>
+
+  <section id="guide" class="guide" hidden>
+    <div class="stepHead"><span class="stepChip" id="stepChip">1</span><span class="taskName" id="taskName"></span><span id="badge" hidden></span></div>
+    <div id="result" class="instruction" aria-live="polite"></div>
+    <span id="typeChip" class="typeChip" hidden></span>
+    <div class="row3">
+      <button id="did" class="did">✅ I did it</button>
+      <button id="again" class="sec" title="Say it again">🔁</button>
+      <button id="stop" class="sec" title="Stop (Esc)">⏹</button>
+    </div>
+  </section>
+
   <div id="safeCard" class="card" hidden></div>
-  <div class="row"><button id="form" class="secondary">📝 Explain this form</button></div>
   <div id="formTitle" class="sub" hidden></div>
   <ol id="formList"></ol>
-  <details id="familyBox">
-    <summary id="familyTitle">👪 Family</summary>
-    <p id="familyHelp" class="sub"></p>
-    <div class="row">
+
+  <details id="settings">
+    <summary id="settingsL">⚙️ Settings</summary>
+    <div class="set"><span>Language / भाषा / ਭਾਸ਼ਾ</span>
+      <select id="lang"><option value="en-IN">English</option><option value="hi-IN">हिंदी</option><option value="pa-IN">ਪੰਜਾਬੀ</option></select></div>
+    <label class="set"><span id="soundL">🔊 Sound</span><input type="checkbox" id="sound" checked /></label>
+    <label class="set"><span id="slowL">🐢 Speak slowly</span><input type="checkbox" id="slow" /></label>
+    <p class="sub" id="familyTitle">👪 Family</p>
+    <p class="sub" id="familyHelp"></p>
+    <div class="famRow">
       <input id="code" inputmode="numeric" maxlength="7" placeholder="123456" aria-label="6-digit code" />
-      <button id="link">Connect</button>
+      <button id="link" class="small acc">Connect</button>
     </div>
-    <p id="familyStatus" class="sub"></p>
-    <button id="unlink" class="secondary" hidden>Disconnect</button>
+    <p class="sub" id="familyStatus"></p>
+    <button id="unlink" class="small" hidden>Disconnect</button>
+    <p><button id="openPanel" class="small">Open as side panel</button></p>
   </details>
   <div id="status"></div>
   <script src="sidepanel.js"></script>

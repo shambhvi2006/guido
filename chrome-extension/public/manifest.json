@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Guido",
-  "version": "0.1.0",
-  "description": "Points at the next thing to click and says it out loud — in English, Hindi or Punjabi.",
+  "version": "0.2.0",
+  "description": "Guido points at the next thing to click and says it out loud — in English, Hindi or Punjabi. Checks pages for scams and explains forms.",
   "minimum_chrome_version": "139",
   "permissions": [
     "sidePanel",
@@ -14,7 +14,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Open Guido",
+    "default_title": "Guido (Alt+G)",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -45,5 +45,27 @@
   "host_permissions": [
     "http://*/*",
     "https://*/*"
+  ],
+  "commands": {
+    "toggle-guido": {
+      "suggested_key": {
+        "default": "Alt+G",
+        "mac": "Alt+G"
+      },
+      "description": "Open or close Guido on this page"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "sidepanel.html",
+        "sidepanel.js",
+        "icons/*"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
   ]
 }
