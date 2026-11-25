@@ -141,22 +141,52 @@ async function activeTabId(): Promise<number | null> {
   return tab?.id ?? null;
 }
 
+/**
+ * Send a message to the page. If the page has no live Guido script (tabs that
+ * were open before the extension was installed or reloaded), inject content.js
+ * and try once more. Errors are shown in the panel, never swallowed silently.
+ */
 async function toContent<T>(msg: ToContent): Promise<T | null> {
-  if (tabId == null) return null;
-  try { return (await chrome.tabs.sendMessage(tabId, msg)) as T; } catch { return null; }
+  if (tabId == null) { status.textContent = "No active tab."; return null; }
+  try {
+    return (await chrome.tabs.sendMessage(tabId, msg)) as T;
+  } catch (first) {
+    console.warn("GUIDO_PAGE no content script in tab, injecting", first);
+    try {
+      await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+      return (await chrome.tabs.sendMessage(tabId, msg)) as T;
+    } catch (e) {
+      console.error("GUIDO_PAGE can't reach this page", e);
+      status.textContent = "Guido can't reach this page: " + String((e as Error)?.message ?? e).slice(0, 120) +
+        " — try reloading the page (Cmd+R).";
+      return null;
+    }
+  }
 }
+
+/** Reject if [p] takes longer than [ms]. */
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${what} took longer than ${ms / 1000} s`)), ms))]);
+}
+const AI_TIMEOUT_MS = 45_000;
 
 async function nextStep() {
   if (!running || !model) return;
   if (done.length >= MAX_STEPS) { finish(t("done")); return; }
+  status.textContent = "1/3 Reading the page…";
   const scan = await toContent<Extract<FromContent, { type: "scanResult" }>>({ type: "scan" });
   if (!scan) { finish(t("noPage")); return; }
   lastElements = scan.elements;
+  console.info(`GUIDO_PAGE scan: ${scan.elements.length} elements on ${scan.url}`);
+  if (!scan.elements.length) { status.textContent = "No buttons or links found on this page."; finish(t("fail")); return; }
   result.textContent = t("thinking");
   const prompt = nextStepPrompt(task, scan.title, scan.url, scan.elements, done, lang());
   const t0 = performance.now();
+  const ticker = setInterval(() => { status.textContent = `2/3 Asking the AI… ${Math.round((performance.now() - t0) / 1000)} s`; }, 1000);
   try {
-    const res = await model.generateContent(prompt);
+    const res = await withTimeout(model.generateContent(prompt), AI_TIMEOUT_MS, "The AI");
+    clearInterval(ticker);
+    status.textContent = "3/3 Showing the step…";
     const source = (res.response as unknown as { inferenceSource?: string }).inferenceSource;
     const text = res.response.text();
     console.info(`GUIDO_AI fn=nextStep source=${source} latencyMs=${Math.round(performance.now() - t0)}`);
@@ -184,12 +214,16 @@ async function nextStep() {
         say(`${t("which")} ${step.instruction}`);
       }
     } else {
-      await toContent({ type: "point", n: step.number, label: step.instruction });
+      const ok = await toContent<{ ok: boolean }>({ type: "point", n: step.number, label: step.instruction });
+      console.info(`GUIDO_PAGE point n=${step.number} ok=${ok?.ok}`);
+      status.textContent = ok?.ok ? "" : `Couldn't find element ${step.number} on the page any more — press Go again.`;
       say(step.instruction);
     }
   } catch (e) {
+    clearInterval(ticker);
     console.error(`GUIDO_AI fn=nextStep source=FAILED latencyMs=${Math.round(performance.now() - t0)}`, e);
     finish(t("fail"));
+    status.textContent = "Error: " + String((e as Error)?.message ?? e).slice(0, 200);
   }
 }
 
