@@ -92,8 +92,16 @@ function applyLanguage() {
   $("unlink").textContent = t("unlink");
   $("openPanel").textContent = t("openPanel");
   document.documentElement.lang = lang().slice(0, 2);
+  document.querySelectorAll<HTMLButtonElement>("#langs button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang()));
   void renderChips();
 }
+
+document.querySelectorAll<HTMLButtonElement>("#langs button").forEach((b) => b.addEventListener("click", () => {
+  langSel.value = b.dataset.lang!;
+  void chrome.storage.local.set({ lang: lang() });
+  applyLanguage();
+  speak(t("hello"));
+}));
 
 // ── Speech ───────────────────────────────────────────────────────────────
 let lastSpoken = "";

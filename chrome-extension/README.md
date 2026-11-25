@@ -6,20 +6,34 @@ A Manifest V3 side-panel extension. You type what you want to do on the current 
 
 AI runs through **Firebase AI Logic hybrid inference**: Gemini Nano inside Chrome when it's available (`InferenceMode.PREFER_ON_DEVICE`), the cloud model otherwise. The badge shows where it ran: "🔒 On your computer", "☁️ Cloud help" or "⚡ Remembered" (a "Which one?" choice you made before).
 
+## How it works for the user
+
+Click the **Guido icon** in the toolbar (or press **Alt+G**). A small, colourful **Guido card floats on the page**, bottom right. There's no big side panel. Drag it by its orange bar, shrink it to a pulsing bubble with **–**, close it with **×**. It comes back by itself when the page changes.
+
+1. Pick a language at the top (English · हिंदी · ਪੰਜਾਬੀ).
+2. Type (or 🎤 say) what you want, press **Go**, or tap a suggestion / a recent task.
+3. A red dot with an orange spotlight lands on the next thing to click, with a **speech bubble** saying the step ("2 · Click India in the results") and, for typing steps, exactly what to type. Guido also says it out loud.
+4. Click it (or type and press Enter). Guido follows you to the next page and continues. **✅ I did it** moves on if a click wasn't noticed; **🔁** repeats; **⏹** or **Esc** stops.
+5. When the task is done: 🎉 confetti and "Anything else?".
+
+The card moves to the other side of the screen if it would cover the thing you need to click.
+
 ## Features
 
-- **Step-by-step help** on any page: type a task → red dot + spoken step → click → next step.
-- **Languages:** English, Hindi, Punjabi for every button, message and spoken line (`speechSynthesis` with `en-IN` / `hi-IN` / `pa-IN`). Hindi/Punjabi are machine-translated.
-- **Which one?** When the model isn't sure, numbered circles appear on 2–4 options. Your click is remembered per site + step (`chrome.storage.local`), so next time Guido points straight at it.
-- **🛡️ Is this page safe?** First an offline check (no AI) with the same rules as the Android app (`../shared/scam-rules.json`) plus website red flags:
-  - the page names a bank or brand (SBI, HDFC, Aadhaar…) but the website address doesn't belong to it
-  - it asks for card number + CVV on a site Guido doesn't recognise
-  - it asks for an OTP on a non-bank website
+- **Step-by-step help** on any page, across page loads.
+- **Languages:** English, Hindi, Punjabi for every button, message and spoken line. Hindi/Punjabi are machine-translated.
+- **Which one?** Numbered circles only when 2–4 options really look alike; your pick is remembered per site + step (⚡ Remembered).
+- **🛡️ Is this safe?** An offline check (no AI) with the same rules as the Android app (`../shared/scam-rules.json`) plus website red flags:
+  - a bank or brand name (SBI, HDFC, Aadhaar…) on a website that isn't theirs
+  - card number + CVV on a site Guido doesn't recognise
+  - an OTP request on a non-bank website
 
-  Then the model looks at the URL and visible text. The result is a green, amber or red card, spoken aloud. The AI can raise amber to red, never lower it.
-- **📝 Explain this form:** lists the visible form fields (label, hint, type); the model explains each one in a simple sentence; click an item to put the dot on that field.
-- **🔁 Say it again** and a **Sound** switch (off = text only).
-- **👪 Family:** type the 6-digit code from Guido on your phone (Settings → Connect a family member). The computer joins the same family, so the dashboard shows phone and computer together. Events: task started / completed, stuck (no click for a minute), scam warning. Fails silently if Firestore isn't set up.
+  Then the model looks at the URL and visible text. The result is a green, amber or red card, spoken; dangerous pages also get a red banner across the top. The AI can raise amber to red, never lower it.
+- **📝 Explain form:** lists the visible form fields; the model explains each one in a sentence; click an item to put the dot on that field.
+- **📖 Explain page:** a short, simple summary of the page, spoken (the web version of the Android app's "Read this to me").
+- **From the Mac app:** Alt+G shortcut, mic input, recent tasks, Esc to stop, "Anything else?" after a task.
+- **⚙️ Settings:** sound on/off, speak slowly, family link, "Open as side panel" (the old panel is still there if you prefer it).
+- **👪 Family:** type the 6-digit code from Guido on your phone; the computer joins the same family feed. Fails silently if Firestore isn't set up.
 
 ## Privacy
 
@@ -35,6 +49,7 @@ cp src/firebase-config.example.ts src/firebase-config.ts   # then fill in your F
 npm run build        # → dist/
 npm run typecheck
 npm test             # prompts, safety rules, form helper, pick memory, family helpers
+npm run e2e          # optional: real Chromium run with fake AI answers (downloads ~80 MB Chrome for Testing once); screenshots in e2e/shots/
 ```
 
 Without `src/firebase-config.ts` the build still works and the panel says "AI help isn't set up yet."
@@ -44,26 +59,27 @@ Without `src/firebase-config.ts` the build still works and the panel says "AI he
 1. Open `chrome://extensions`.
 2. Turn on **Developer mode** (top right).
 3. Click **Load unpacked** and pick the `dist/` folder.
-4. Pin Guido and click its icon: the side panel opens.
+4. Pin Guido (🧩 → 📌) and click its icon: the Guido card appears on the page. (Chrome's own pages like `chrome://…` and the Web Store don't allow extensions.)
 
 ## Turn on Gemini Nano (on-device)
 
 Needs desktop Chrome **139 or newer** and Firebase JS SDK **12.5+** (this uses 13.2.0).
 
 1. Open `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` and set it to **Enabled**. Restart Chrome.
-2. The first time you press **Go**, Guido calls `initializeDeviceModel()` (it has to happen on a click) and the model starts downloading; progress shows under the result box. Until the download finishes, answers come from the cloud.
+2. The first time you press **Go** (or a tool), Guido calls `initializeDeviceModel()` (it has to happen on a click) and the model starts downloading; progress shows under the result box. Until the download finishes, answers come from the cloud.
 3. To check it yourself, open DevTools on any page and run `await LanguageModel.availability()`. You want `"available"`.
 
 ## App Check (debug)
 
-The side panel sets `self.FIREBASE_APPCHECK_DEBUG_TOKEN` before `initializeAppCheck`. Open DevTools for the side panel (right-click inside it → Inspect), copy the debug token it prints, and add it in **Firebase console → App Check → Apps → Manage debug tokens**. To keep the same token between reinstalls, put it in `appCheckDebugToken` in `src/firebase-config.ts`.
+The Guido app sets `self.FIREBASE_APPCHECK_DEBUG_TOKEN` before `initializeAppCheck`. The floating card and the side panel are the same extension page, so they share one debug token. To see it: right-click inside the Guido card → **Inspect**, and in the Console pick the **Guido** frame from the context dropdown (top left), or open the side panel and Inspect it. Copy the debug token it prints, and add it in **Firebase console → App Check → Apps → Manage debug tokens**. To keep the same token between reinstalls, put it in `appCheckDebugToken` in `src/firebase-config.ts`.
 
 ## How it works
 
 - `src/content.ts` lists visible buttons, links, inputs, selects and `role=button/link/...` elements as a numbered list (text / aria-label / placeholder), draws the dot and ring, or numbered circles when the model isn't sure ("Which one?"), and reports the click.
 - `src/sidepanel.ts` sends the task and the numbered list to the model, which answers `{"number": N, "choices": [...], "instruction": "..."}` in the chosen language, then speaks it with `speechSynthesis` (`en-IN` / `hi-IN` / `pa-IN`).
 - `src/safety.ts` is the page check; `src/family.ts` the caregiver feed.
-- Logs to look for in the side panel console: `GUIDO_AI`, `GUIDO_SAFE`, `GUIDO_FAMILY`, `GUIDO_LANG`, `GUIDO_APPCHECK`.
+- `src/widget-host.ts` draws the floating card/bubble on the page (closed shadow DOM, iframe of `sidepanel.html?mode=widget`); `src/background.ts` handles the icon and Alt+G and remembers per tab whether the card is open.
+- Logs to look for in the Guido frame's console: `GUIDO_AI`, `GUIDO_SAFE`, `GUIDO_FAMILY`, `GUIDO_LANG`, `GUIDO_APPCHECK`.
 
 Hindi and Punjabi UI text is machine-translated; please have a native speaker check it.
 

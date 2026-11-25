@@ -114,6 +114,19 @@ await sw.evaluate(async () => {
 });
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(here, "shots/7-bubble.png") });
+// Hindi: tap the हिंदी pill
+await sw.evaluate(async () => {
+  const [tab] = await chrome.tabs.query({ url: "http://localhost:8765/*" });
+  await chrome.tabs.sendMessage(tab.id, { type: "widget", action: "open" });
+});
+await page.waitForTimeout(1200);
+f = frame();
+if (f) {
+  await f.click('#langs button[data-lang="hi-IN"]');
+  await page.waitForTimeout(500);
+  console.log("hindi hello:", await f.textContent("#hello"));
+  await page.screenshot({ path: path.join(here, "shots/8-hindi.png") });
+}
 console.log("AI calls:", aiCalls);
 console.log(logs.filter((l) => /ERROR|error|GUIDO/.test(l)).slice(0, 30).join("\n"));
 await ctx.close(); server.close();
