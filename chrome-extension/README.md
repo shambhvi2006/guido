@@ -2,7 +2,7 @@
 
 Guido is a hackathon rebuild of an earlier prototype called Waylo. Everything in this folder was written during the hackathon.
 
-A Manifest V3 side-panel extension. You type what you want to do on the current page; Guido puts a pulsing red dot on the next thing to click and says the step out loud in **English, Hindi or Punjabi**. When you click it, Guido looks at the page again and gives the next step.
+A Manifest V3 extension that shows a small Guido card on the page. You type what you want to do; Guido puts a red dot on the next thing to click and says the step out loud in **English, Hindi or Punjabi**. When you click it, Guido looks at the page again and gives the next step.
 
 AI runs through **Firebase AI Logic hybrid inference**: Gemini Nano inside Chrome when it's available (`InferenceMode.PREFER_ON_DEVICE`), the cloud model otherwise. The badge shows where it ran: "🔒 On your computer", "☁️ Cloud help" or "⚡ Remembered" (a "Which one?" choice you made before).
 

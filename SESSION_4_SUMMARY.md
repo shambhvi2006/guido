@@ -1,5 +1,7 @@
 # Guido: session 4 summary (2026-11-25), Chrome extension rework
 
+> **Update (2026-11-26):** the colourful look described below (gradients, spotlight, confetti, emoji tiles) was replaced by a small, plain card after feedback, and step detection was rewritten (commit `ac73fb4`). See `chrome-extension/README.md` → "How it works for the user".
+
 You asked for:
 - no big side panel
 - the extension to work on its own
