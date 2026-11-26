@@ -36,7 +36,10 @@ await ctx.route(/googleapis\.com/, async (route) => {
     let text;
     if (body.includes("protect an elderly person")) text = '{"risk":"safe","reason":"This looks like a normal page.","do":""}';
     else if (body.includes("Explain this web page")) text = "This is Mini Wiki, a small encyclopedia. You can search for articles here.";
-    else if (body.includes("Steps already done: none")) text = '{"number":1,"action":"type","text":"India","choices":[],"instruction":"Type India in the search box, then press Enter."}';
+    else if (body.includes("Click India in the results")) text = '{"number":0,"action":"click","text":"","choices":[],"instruction":"Done! The India page is open."}';
+    else if (body.includes("Steps already done: none")) text = '{"number":1,"action":"click","text":"","choices":[],"instruction":"Click the search box."}';
+    else if (body.includes("1) Click the search box") && !body.includes("2) Type")) text = '{"number":1,"action":"type","text":"India","choices":[],"instruction":"Type India in the search box."}';
+    else if (body.includes("2) Type India") && !body.includes("Results")) text = '{"number":2,"action":"click","text":"","choices":[],"instruction":"Click the Search button."}';
     else if (body.includes("Results") && !body.includes("Click India")) text = '{"number":1,"action":"click","text":"","choices":[],"instruction":"Click India in the results."}';
     else text = '{"number":0,"action":"click","text":"","choices":[],"instruction":"Done! The India page is open."}';
     console.log("MOCK", aiCalls, body.match(/Page: [^(]*/)?.[0], "->", text.slice(0, 50));
@@ -69,23 +72,29 @@ console.log("chips:", await f.$$eval(".chip", (els) => els.map((e) => e.textCont
 // Start a task by typing (like a user)
 await f.fill("#task", "find india");
 await f.click("#go");
-await page.waitForTimeout(1800);
+await page.waitForTimeout(1500);
 await page.screenshot({ path: path.join(here, "shots/2-step1.png") });
-console.log("step1 instruction:", await f.textContent("#result"), "| type chip:", await f.textContent("#typeChip"));
-console.log("tip on page:", await page.evaluate(() => document.querySelector("#waylo-layer .waylo-tip")?.textContent ?? "NO TIP"));
-// User types India and presses Enter (form submits → navigation)
-await page.fill("input[name=q]", "India");
-await page.press("input[name=q]", "Enter");
+const instr = async () => (await frame()?.textContent("#result"))?.trim();
+console.log("step1:", await instr());
+// 1) "Click the search box" — just clicking into it must count
+await page.click("input[name=q]");
+await page.waitForTimeout(2200);
+console.log("step2 after clicking the box:", await instr(), "| type chip:", await frame()?.textContent("#typeChip"));
+// 2) Type the word WITHOUT pressing Enter — must count once typed
+await page.type("input[name=q]", "India", { delay: 60 });
+await page.waitForTimeout(2600);
+console.log("step3 after typing:", await instr());
+await page.screenshot({ path: path.join(here, "shots/3-step3.png") });
+// 3) Click the Search button → navigates to results
+await page.click("button");
 await page.waitForURL(/results/);
-await page.waitForTimeout(2500);
+await page.waitForTimeout(2600);
 f = frame();
-console.log("after nav, widget present:", !!f);
-await page.screenshot({ path: path.join(here, "shots/3-results-step2.png") });
-if (f) console.log("step2:", await f.textContent("#stepChip"), await f.textContent("#result"));
-console.log("tip on page:", await page.evaluate(() => document.querySelector("#waylo-layer .waylo-tip")?.textContent ?? "NO TIP"));
+console.log("after nav, widget present:", !!f, "| step:", await f?.textContent("#stepChip"), await instr());
+// 4) Results page swallows clicks (stopImmediatePropagation) — must still count
 await page.click("text=India");
 await page.waitForURL(/india/);
-await page.waitForTimeout(2500);
+await page.waitForTimeout(2600);
 await page.screenshot({ path: path.join(here, "shots/4-done.png") });
 f = frame();
 if (f) console.log("done hello:", await f.textContent("#hello"));

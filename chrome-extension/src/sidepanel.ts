@@ -91,6 +91,9 @@ function applyLanguage() {
   $("link").textContent = t("link");
   $("unlink").textContent = t("unlink");
   $("openPanel").textContent = t("openPanel");
+  $("again").textContent = t("again");
+  $("stop").textContent = t("stop");
+  $("stepWord").textContent = t("stepWord");
   document.documentElement.lang = lang().slice(0, 2);
   document.querySelectorAll<HTMLButtonElement>("#langs button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang()));
   void renderChips();
@@ -123,7 +126,8 @@ function say(text: string) {
 }
 
 function thinking() {
-  result.innerHTML = '<span class="thinking"><i></i><i></i><i></i></span>';
+  result.innerHTML = "";
+  result.appendChild(Object.assign(document.createElement("span"), { className: "thinking", textContent: t("thinking") }));
 }
 
 function showBadge(source: string | undefined) {
@@ -140,6 +144,7 @@ function aiLabel(source: string | undefined): string {
 
 function showGuide(on: boolean) {
   guide.hidden = !on;
+  $("settings").hidden = on;
   home.hidden = on;
   goBtn.disabled = on;
 }
@@ -258,7 +263,7 @@ async function nextStep() {
     step.choices = lookAlikeChoices(step, scan.elements);
     console.info(`GUIDO_AI step n=${step.number} action=${step.action} choices=[${step.choices}] "${step.instruction}"`);
     const typeText = step.action === "type" ? step.text ?? "" : "";
-    typeChip.textContent = typeText ? "⌨️ " + typeText : "";
+    typeChip.textContent = typeText;
     typeChip.hidden = !typeText;
     if (step.choices.length >= 2) {
       // "Which one?" memory: the user's earlier pick for this site + step.
@@ -322,7 +327,7 @@ function finish(success: boolean, message?: string) {
   void saveRun();
   showGuide(false);
   taskBox.value = "";
-  const msg = success ? [message, t("anything")].filter(Boolean).join(" ") : message ?? t("stopped");
+  const msg = success ? `${message || t("celebrate") + "."} ${t("anything")}` : message ?? t("stopped");
   $("hello").textContent = msg;
   speak(msg);
 }
@@ -353,15 +358,13 @@ async function renderChips() {
   if (!host && tabId != null) { try { host = new URL((await chrome.tabs.get(tabId)).url ?? "").hostname; } catch { /* */ } }
   const recent = (((await chrome.storage.local.get("recent")).recent ?? []) as Recent[]);
   const mine = recent.filter((r) => r.host === host).slice(0, 3).map((r) => r.task);
-  const items: { text: string; recent: boolean }[] = [
-    ...mine.map((text) => ({ text, recent: true })),
-    ...["s1", "s2", "s3", "s4"].map((k) => ({ text: t(k), recent: false })),
-  ].slice(0, 6);
-  for (const it of items) {
+  box.hidden = mine.length === 0;
+  if (!mine.length) return;
+  box.append(t("recentL") + " ");
+  for (const text of mine) {
     const b = document.createElement("button");
-    b.className = "chip" + (it.recent ? " recent" : "");
-    b.textContent = it.text;
-    b.addEventListener("click", () => { taskBox.value = it.text; void start(it.text); });
+    b.textContent = text;
+    b.addEventListener("click", () => { taskBox.value = text; void start(text); });
     box.appendChild(b);
   }
 }
@@ -402,7 +405,10 @@ micBtn.addEventListener("click", () => {
 function showVerdict(v: Verdict) {
   const title = v.risk === "safe" ? t("safeTitle") : v.risk === "careful" ? t("carefulTitle") : t("dangerTitle");
   safeCard.className = "card " + v.risk;
-  safeCard.textContent = [title, v.reason, v.todo].filter(Boolean).join("\n\n");
+  safeCard.replaceChildren(
+    Object.assign(document.createElement("span"), { className: "t", textContent: title }),
+    [v.reason, v.todo].filter(Boolean).join("\n"),
+  );
   safeCard.hidden = false;
   requestAnimationFrame(() => safeCard.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   speak([title, v.reason, v.todo].filter(Boolean).join(". "));
@@ -415,7 +421,7 @@ function showVerdict(v: Verdict) {
 function cardThinking() {
   safeCard.hidden = false;
   safeCard.className = "card";
-  safeCard.innerHTML = '<span class="thinking"><i></i><i></i><i></i></span>';
+  safeCard.textContent = t("thinking");
 }
 
 $("safe").addEventListener("click", async () => {
@@ -460,7 +466,7 @@ $("explain").addEventListener("click", async () => {
   void startDeviceModel();
   try {
     const { text } = await ask(explainPagePrompt(facts.title, facts.url, facts.text, lang()), "explainPage");
-    safeCard.textContent = "📖 " + text.trim();
+    safeCard.textContent = text.trim();
     speak(text.trim());
   } catch (e) {
     console.error("GUIDO_AI fn=explainPage source=FAILED", e);

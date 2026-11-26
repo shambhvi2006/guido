@@ -18,7 +18,9 @@ const SELECTOR = [
 const MAX_ELEMENTS = 80;
 
 let numbered: Element[] = []; // index n-1 → element, from the last scan
-let watched = new Set<Element>();
+/** What the current step is waiting for. */
+let watching: { els: Element[]; type: boolean; expect: string; url: string } | null = null;
+let typeTimer: ReturnType<typeof setTimeout> | undefined;
 let layer: HTMLDivElement | null = null;
 let redraw: (() => void) | null = null; // re-applies the current drawing after scroll/resize
 
@@ -88,35 +90,28 @@ function ensureLayer(): HTMLDivElement {
   Object.assign(layer.style, { position: "fixed", inset: "0", pointerEvents: "none", zIndex: "2147483645" });
   const style = document.createElement("style");
   style.textContent = `
-    @keyframes waylo-pulse { 0% { transform: translate(-50%,-50%) scale(1); opacity: 1 }
-      70% { transform: translate(-50%,-50%) scale(2.4); opacity: 0 } 100% { opacity: 0 } }
-    .waylo-dot { position: fixed; width: 22px; height: 22px; border-radius: 50%; background: #e53935;
-      border: 3px solid #fff; transform: translate(-50%,-50%); box-shadow: 0 0 0 2px #e53935; }
-    .waylo-pulse { position: fixed; width: 22px; height: 22px; border-radius: 50%; background: #e53935;
-      animation: waylo-pulse 1.4s ease-out infinite; }
-    .waylo-ring { position: fixed; border: 4px solid #F28C28; border-radius: 12px;
-      box-shadow: 0 0 0 4px rgba(229,57,53,.55), 0 0 0 9999px rgba(15,20,30,.28); transition: all .3s ease;
-      animation: waylo-in .3s ease-out; }
-    @keyframes waylo-in { from { opacity: 0; transform: scale(1.15) } to { opacity: 1; transform: none } }
-    .waylo-tip { position: fixed; max-width: min(340px, 86vw); padding: 12px 16px 12px 14px; border-radius: 16px;
-      background: #FFF8F0; color: #16212E; font: 600 18px/1.35 system-ui, "Noto Sans Devanagari", "Noto Sans Gurmukhi", sans-serif;
-      box-shadow: 0 12px 34px rgba(10,15,25,.35); border: 3px solid #F28C28; animation: waylo-tip .35s cubic-bezier(.2,.9,.3,1.3); }
-    .waylo-tip b { display: inline-block; margin-right: 8px; padding: 2px 10px; border-radius: 999px; background: #E53935; color: #fff;
-      font-size: 14px; vertical-align: 2px; }
-    .waylo-tip .type { display: block; margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #FDE7CF;
-      font: 700 18px/1.3 ui-monospace, monospace; color: #1A1206; }
-    @keyframes waylo-tip { from { opacity: 0; transform: translateY(8px) scale(.95) } to { opacity: 1; transform: none } }
-    .waylo-confetti { position: fixed; top: -12px; width: 10px; height: 16px; border-radius: 3px; animation: waylo-fall linear forwards; }
-    @keyframes waylo-fall { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .9 } }
-    .waylo-warn { position: fixed; left: 0; right: 0; top: 0; padding: 14px 20px; text-align: center; pointer-events: auto;
-      background: linear-gradient(100deg, #C62828, #E8504A); color: #fff; font: 800 20px/1.3 system-ui, sans-serif;
-      box-shadow: 0 6px 20px rgba(120,0,0,.35); animation: waylo-tip .35s ease-out; }
-    .waylo-warn button { margin-left: 14px; font: 700 16px system-ui; padding: 6px 14px; border-radius: 10px; border: 0; cursor: pointer; }
-    .waylo-toast { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); padding: 18px 28px; border-radius: 20px;
-      background: linear-gradient(100deg, #F28C28, #E86A5B); color: #1A1206; font: 800 26px/1.2 system-ui, sans-serif;
-      box-shadow: 0 16px 40px rgba(10,15,25,.35); animation: waylo-tip .4s cubic-bezier(.2,.9,.3,1.3); }
-    .waylo-num { position: fixed; width: 40px; height: 40px; border-radius: 50%; background: #e53935; color: #fff;
-      border: 3px solid #fff; font: bold 22px/34px system-ui, sans-serif; text-align: center; transform: translate(-50%,-50%); }`;
+    @keyframes waylo-pulse { 0% { transform: translate(-50%,-50%) scale(1); opacity: .6 }
+      100% { transform: translate(-50%,-50%) scale(2.2); opacity: 0 } }
+    .waylo-dot { position: fixed; width: 14px; height: 14px; border-radius: 50%; background: #E53935;
+      border: 2px solid #fff; transform: translate(-50%,-50%); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+    .waylo-pulse { position: fixed; width: 14px; height: 14px; border-radius: 50%; background: #E53935;
+      animation: waylo-pulse 1.6s ease-out infinite; }
+    .waylo-ring { position: fixed; border: 2px solid #E53935; border-radius: 6px; }
+    .waylo-num { position: fixed; width: 22px; height: 22px; border-radius: 50%; background: #E53935; color: #fff;
+      font: 600 13px/22px -apple-system, system-ui, sans-serif; text-align: center; transform: translate(-50%,-50%);
+      box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+    .waylo-tip { position: fixed; max-width: min(300px, 86vw); padding: 8px 10px; border-radius: 8px;
+      background: #fff; color: #1F2328; font: 500 14px/1.4 -apple-system, "Segoe UI", system-ui, "Noto Sans Devanagari", "Noto Sans Gurmukhi", sans-serif;
+      border: 1px solid #E4DFD8; box-shadow: 0 4px 16px rgba(0,0,0,.14); }
+    .waylo-tip b { color: #E53935; font-weight: 600; margin-right: 6px; }
+    .waylo-tip .type { display: block; margin-top: 6px; padding: 2px 6px; border-radius: 4px; background: #F6F4F1;
+      font: 600 13px/1.5 ui-monospace, Menlo, monospace; }
+    .waylo-warn { position: fixed; left: 0; right: 0; top: 0; padding: 8px 16px; text-align: center; pointer-events: auto;
+      background: #B42318; color: #fff; font: 600 14px/1.4 -apple-system, system-ui, sans-serif; }
+    .waylo-warn button { margin-left: 12px; font: 500 13px system-ui; padding: 2px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.6);
+      background: none; color: #fff; cursor: pointer; }
+    .waylo-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 16px; border-radius: 8px;
+      background: #1F2328; color: #fff; font: 500 14px/1.4 -apple-system, system-ui, sans-serif; }`;
   layer.appendChild(style);
   document.documentElement.appendChild(layer);
   return layer;
@@ -126,12 +121,8 @@ function clear() {
   redraw = null;
   layer?.remove();
   layer = null;
-  for (const el of watched) {
-    el.removeEventListener("click", onWatchedClick, true);
-    el.removeEventListener("change", onWatchedClick, true);
-    el.removeEventListener("keydown", onWatchedEnter, true);
-  }
-  watched.clear();
+  watching = null;
+  clearTimeout(typeTimer);
 }
 
 function place(el: Element, cls: string, extra: Partial<CSSStyleDeclaration> = {}): HTMLDivElement {
@@ -143,27 +134,75 @@ function place(el: Element, cls: string, extra: Partial<CSSStyleDeclaration> = {
   return d;
 }
 
-function watch(el: Element) {
-  watched.add(el);
-  if (isTextField(el)) {
-    // A typing step is done when the user presses Enter or leaves the box with text in it.
-    el.addEventListener("change", onWatchedClick, true);
-    el.addEventListener("keydown", onWatchedEnter, true);
-  } else {
-    el.addEventListener("click", onWatchedClick, true);
+/**
+ * Wait for the user to do the step. Listeners sit on the window in the capture
+ * phase, so sites that stop clicks from bubbling can't hide them from us.
+ *  - click steps: a click/tap on (or inside) the target; for a text box, just
+ *    clicking into it (focus) counts.
+ *  - type steps: Enter, leaving the box, or having typed the words we showed.
+ *  - any step: the page address changing (links, single-page apps) counts.
+ */
+function watch(els: Element[], typeText = "") {
+  watching = { els, type: !!typeText && els.some(isTextField), expect: typeText.toLowerCase().trim(), url: location.href };
+}
+
+function hit(target: EventTarget | null): Element | null {
+  if (!watching || !(target instanceof Node)) return null;
+  for (const el of watching.els) {
+    if (el === target || el.contains(target)) return el;
+    if (target instanceof HTMLLabelElement && target.control === el) return el;
   }
+  return null;
 }
 
-function onWatchedEnter(e: Event) {
-  if ((e as KeyboardEvent).key === "Enter") onWatchedClick(e);
-}
-
-function onWatchedClick(e: Event) {
-  const n = numbered.indexOf(e.currentTarget as Element) + 1;
+function report(el: Element) {
+  if (!watching) return;
+  const n = numbered.indexOf(el) + 1;
+  console.info(`GUIDO_PAGE step done (n=${n})`);
   clear();
-  const msg: FromContent = { type: "clicked", n };
-  chrome.runtime.sendMessage(msg).catch(() => {});
+  chrome.runtime.sendMessage({ type: "clicked", n } satisfies FromContent).catch(() => {});
 }
+
+addEventListener("pointerdown", (e) => {
+  if (!isCurrent() || !watching || watching.type) return;
+  const el = hit(e.target);
+  if (el) report(el);
+}, true);
+addEventListener("click", (e) => {
+  if (!isCurrent() || !watching || watching.type) return;
+  const el = hit(e.target);
+  if (el) report(el);
+}, true);
+addEventListener("focusin", (e) => {
+  if (!isCurrent() || !watching || watching.type) return;
+  const el = hit(e.target);
+  if (el && isTextField(el)) report(el);
+}, true);
+addEventListener("keydown", (e) => {
+  if (!isCurrent() || !watching || e.key !== "Enter") return;
+  const el = hit(e.target);
+  if (el) report(el);
+}, true);
+addEventListener("change", (e) => {
+  if (!isCurrent() || !watching) return;
+  const el = hit(e.target);
+  if (el) report(el);
+}, true);
+addEventListener("input", (e) => {
+  if (!isCurrent() || !watching || !watching.type) return;
+  const el = hit(e.target);
+  if (!el) return;
+  const v = (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : (el as HTMLElement).innerText).toLowerCase().trim();
+  clearTimeout(typeTimer);
+  if (!v) return;
+  // Typed what we asked for → done a moment after they stop; otherwise wait longer.
+  const ok = watching.expect && v.includes(watching.expect);
+  typeTimer = setTimeout(() => { if (watching) report(el); }, ok ? 900 : 4000);
+}, true);
+// Links, form posts that don't reload, single-page apps: the address changes.
+setInterval(() => {
+  if (isCurrent() && watching && location.href !== watching.url) report(watching.els[0]);
+}, 600);
 
 let tipText = "";
 let tipStep = 0;
@@ -174,13 +213,13 @@ function drawTip(r: DOMRect) {
   if (!tipText) return;
   const tip = document.createElement("div");
   tip.className = "waylo-tip";
-  if (tipStep) tip.appendChild(Object.assign(document.createElement("b"), { textContent: String(tipStep) }));
+  if (tipStep) tip.appendChild(Object.assign(document.createElement("b"), { textContent: `${tipStep}.` }));
   tip.appendChild(document.createTextNode(tipText));
-  if (tipType) tip.appendChild(Object.assign(document.createElement("span"), { className: "type", textContent: "⌨️ " + tipType }));
+  if (tipType) tip.appendChild(Object.assign(document.createElement("span"), { className: "type", textContent: tipType }));
   ensureLayer().appendChild(tip);
   const tr = tip.getBoundingClientRect();
-  const below = r.bottom + 16 + tr.height < innerHeight;
-  const top = below ? r.bottom + 16 : Math.max(8, r.top - tr.height - 16);
+  const below = r.bottom + 10 + tr.height < innerHeight;
+  const top = below ? r.bottom + 10 : Math.max(8, r.top - tr.height - 10);
   const left = Math.max(8, Math.min(innerWidth - tr.width - 8, r.left + r.width / 2 - tr.width / 2));
   Object.assign(tip.style, { top: `${top}px`, left: `${left}px` });
 }
@@ -191,10 +230,13 @@ function drawPoint(el: Element) {
   const r = el.getBoundingClientRect();
   const ring = document.createElement("div");
   ring.className = "waylo-ring";
-  Object.assign(ring.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
+  Object.assign(ring.style, { left: `${r.left - 4}px`, top: `${r.top - 4}px`, width: `${r.width + 8}px`, height: `${r.height + 8}px` });
   ensureLayer().appendChild(ring);
   // On a text box, put the dot at its right end so it doesn't cover the text.
-  const dotAt = isTextField(el) && r.width > 80 ? { left: `${r.right - 18}px` } : {};
+  // Don't cover what the user needs to read: text boxes get the dot at their
+  // right end, small buttons/links on their top-right corner.
+  const dotAt = isTextField(el) && r.width > 80 ? { left: `${r.right - 14}px` }
+    : r.width < 160 || r.height < 48 ? { left: `${r.right}px`, top: `${r.top}px` } : {};
   place(el, "waylo-pulse", dotAt);
   place(el, "waylo-dot", dotAt);
   drawTip(r);
@@ -218,20 +260,8 @@ function warn(text: string) {
 function celebrate(text: string) {
   clear();
   const l = ensureLayer();
-  const colors = ["#F28C28", "#E53935", "#FFC94A", "#3DDC84", "#4FA3FF", "#B57BFF"];
-  for (let i = 0; i < 70; i++) {
-    const c = document.createElement("div");
-    c.className = "waylo-confetti";
-    c.style.left = `${Math.random() * 100}vw`;
-    c.style.background = colors[i % colors.length];
-    c.style.animationDuration = `${1.6 + Math.random() * 1.6}s`;
-    c.style.animationDelay = `${Math.random() * 0.4}s`;
-    c.style.setProperty("--dx", `${(Math.random() - 0.5) * 200}px`);
-    c.style.setProperty("--rot", `${Math.random() * 720}deg`);
-    l.appendChild(c);
-  }
   l.appendChild(Object.assign(document.createElement("div"), { className: "waylo-toast", textContent: text }));
-  setTimeout(() => { if (layer === l) clear(); }, 3800);
+  setTimeout(() => { if (layer === l) clear(); }, 2200);
 }
 
 function point(n: number, label = "", step = 0, typeText = "") {
@@ -242,7 +272,7 @@ function point(n: number, label = "", step = 0, typeText = "") {
   el.scrollIntoView({ block: "center", behavior: "smooth" });
   redraw = () => drawPoint(el);
   setTimeout(() => redraw?.(), 350); // draw after the scroll settles
-  watch(el);
+  watch([el], typeText);
   return true;
 }
 
@@ -257,8 +287,7 @@ function choices(ns: number[], label = "") {
       const r = el.getBoundingClientRect();
       const ring = document.createElement("div");
       ring.className = "waylo-ring";
-      Object.assign(ring.style, { left: `${r.left - 4}px`, top: `${r.top - 4}px`, width: `${r.width + 8}px`, height: `${r.height + 8}px`,
-        boxShadow: "0 0 0 3px rgba(229,57,53,.45)" });
+      Object.assign(ring.style, { left: `${r.left - 3}px`, top: `${r.top - 3}px`, width: `${r.width + 6}px`, height: `${r.height + 6}px` });
       ensureLayer().appendChild(ring);
       const d = place(el, "waylo-num", { left: `${r.left + 4}px`, top: `${r.top + 4}px` });
       d.textContent = String(i + 1);
@@ -266,7 +295,7 @@ function choices(ns: number[], label = "") {
     if (els[0]) drawTip(els[0].getBoundingClientRect());
   };
   redraw();
-  els.forEach(watch);
+  watch(els);
 }
 
 // ── Page facts for "Is this page safe?" (visible text only) ─────────────

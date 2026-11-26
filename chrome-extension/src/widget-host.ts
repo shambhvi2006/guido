@@ -2,7 +2,7 @@
 // the Guido app (sidepanel.html?mode=widget) in an iframe, and folds into a
 // round bubble. Lives in a closed shadow root so page CSS can't touch it.
 const HOST_ID = "guido-widget-host";
-const W = 384;
+const W = 300;
 type State = "open" | "min" | "closed";
 
 let host: HTMLDivElement | null = null;
@@ -10,36 +10,31 @@ let shadow: ShadowRoot | null = null;
 let frame: HTMLIFrameElement | null = null;
 let state: State = "closed";
 let side: "right" | "left" = "right";
-let frameHeight = 520;
+let frameHeight = 240;
 let dragPos: { x: number; y: number } | null = null;
 let focusOnOpen = false; // only when the user opened it, not when it comes back after navigation
 
 const CSS = `
   :host { all: initial; }
-  .wrap { position: fixed; bottom: 24px; z-index: 2147483646; font-family: system-ui, sans-serif;
-    transition: left .35s cubic-bezier(.2,.9,.3,1.2), right .35s cubic-bezier(.2,.9,.3,1.2), opacity .2s; }
-  .wrap.right { right: 24px; } .wrap.left { left: 24px; }
-  .card { width: ${W}px; max-width: calc(100vw - 32px); border-radius: 22px; overflow: hidden;
-    background: #16212E; box-shadow: 0 18px 50px rgba(10,15,25,.45), 0 0 0 2px rgba(242,140,40,.55);
-    transform-origin: bottom right; animation: pop .32s cubic-bezier(.2,.9,.3,1.25); }
-  .wrap.left .card { transform-origin: bottom left; }
-  @keyframes pop { from { transform: scale(.6) translateY(30px); opacity: 0 } to { transform: none; opacity: 1 } }
-  .bar { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 14px; cursor: grab; user-select: none;
-    background: linear-gradient(100deg, #F28C28 0%, #F5A54A 45%, #E86A5B 100%); color: #1A1206; }
+  .wrap { position: fixed; bottom: 16px; z-index: 2147483646; font-family: -apple-system, "Segoe UI", system-ui, sans-serif; }
+  .wrap.right { right: 16px; } .wrap.left { left: 16px; }
+  .card { width: ${W}px; max-width: calc(100vw - 24px); border-radius: 12px; overflow: hidden; background: #fff;
+    border: 1px solid #E4DFD8; box-shadow: 0 8px 28px rgba(0,0,0,.14); animation: fade .15s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+  .bar { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; cursor: grab; user-select: none;
+    border-bottom: 1px solid #EEE9E2; color: #1F2328; background: #fff; }
   .bar:active { cursor: grabbing; }
-  .logo { width: 18px; height: 18px; border-radius: 50%; background: #E53935; box-shadow: 0 0 0 4px rgba(255,248,240,.85); flex: none; }
-  .title { font: 800 19px/1 system-ui, sans-serif; letter-spacing: .2px; flex: 1; }
-  .btn { width: 36px; height: 36px; border-radius: 12px; border: 0; background: rgba(26,18,6,.12); color: #1A1206;
-    font: 700 20px/36px system-ui; cursor: pointer; text-align: center; padding: 0; }
-  .btn:hover, .btn:focus-visible { background: rgba(26,18,6,.25); outline: none; }
-  iframe { display: block; width: 100%; border: 0; background: #16212E; transition: height .25s ease; }
-  .bubble { width: 68px; height: 68px; border-radius: 50%; border: 0; cursor: pointer; position: relative;
-    background: radial-gradient(circle at 50% 50%, #E53935 0 15px, #FFF8F0 16px 24px, #F28C28 25px);
-    box-shadow: 0 10px 30px rgba(10,15,25,.4); animation: pop .3s cubic-bezier(.2,.9,.3,1.3); }
-  .bubble::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid rgba(242,140,40,.7);
-    animation: ring 2.2s ease-out infinite; }
-  @keyframes ring { 0% { transform: scale(.9); opacity: 1 } 100% { transform: scale(1.35); opacity: 0 } }
-  .bubble:focus-visible { outline: 3px solid #fff; }
+  .logo { width: 9px; height: 9px; border-radius: 50%; background: #E53935; flex: none; }
+  .title { font: 600 13px/1 -apple-system, "Segoe UI", system-ui, sans-serif; flex: 1; }
+  .btn { width: 26px; height: 26px; border-radius: 6px; border: 0; background: none; color: #6B6F76;
+    font: 500 16px/26px system-ui; cursor: pointer; text-align: center; padding: 0; }
+  .btn:hover, .btn:focus-visible { background: #F6F4F1; color: #1F2328; outline: none; }
+  iframe { display: block; width: 100%; border: 0; background: #fff; }
+  .bubble { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #E4DFD8; cursor: pointer; background: #fff;
+    box-shadow: 0 4px 14px rgba(0,0,0,.16); display: grid; place-items: center; animation: fade .15s ease-out; }
+  .bubble::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #E53935; }
+  .bubble:hover { box-shadow: 0 6px 18px rgba(0,0,0,.22); }
+  .bubble:focus-visible { outline: 2px solid #D9731A; }
 `;
 
 function save() {
@@ -135,7 +130,7 @@ export function widgetState(): State { return state; }
 
 /** The app inside the iframe reports its content height; grow/shrink smoothly. */
 export function resize(height: number) {
-  frameHeight = Math.max(120, Math.min(height, 900));
+  frameHeight = Math.max(80, Math.min(height, 700));
   if (frame) frame.style.height = `${Math.min(frameHeight, innerHeight * 0.8)}px`;
 }
 

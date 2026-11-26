@@ -8,15 +8,21 @@ AI runs through **Firebase AI Logic hybrid inference**: Gemini Nano inside Chrom
 
 ## How it works for the user
 
-Click the **Guido icon** in the toolbar (or press **Alt+G**). A small, colourful **Guido card floats on the page**, bottom right. There's no big side panel. Drag it by its orange bar, shrink it to a pulsing bubble with **–**, close it with **×**. It comes back by itself when the page changes.
+Click the **Guido icon** in the toolbar (or press **Alt+G**). A small, plain **Guido card** (300 px wide) appears at the bottom right of the page. There's no side panel. Drag it by its top bar, shrink it to a small dot button with **–**, close it with **×**. It comes back by itself when the page changes.
 
 1. Pick a language at the top (English · हिंदी · ਪੰਜਾਬੀ).
-2. Type (or 🎤 say) what you want, press **Go**, or tap a suggestion / a recent task.
-3. A red dot with an orange spotlight lands on the next thing to click, with a **speech bubble** saying the step ("2 · Click India in the results") and, for typing steps, exactly what to type. Guido also says it out loud.
-4. Click it (or type and press Enter). Guido follows you to the next page and continues. **✅ I did it** moves on if a click wasn't noticed; **🔁** repeats; **⏹** or **Esc** stops.
-5. When the task is done: 🎉 confetti and "Anything else?".
+2. Type (or use the mic) what you want and press **Go**. Your recent tasks on this site appear as links.
+3. A red dot and outline mark the next thing to click, with a small label: "3. Click the Search button." For typing steps the label shows exactly what to type. Guido also says it out loud (Settings → Sound to turn off).
+4. Just do it. Guido notices on its own when you:
+   - click the thing (even on sites that block click events)
+   - click into a box it pointed at
+   - type the words it showed, with or without pressing Enter
+   - or the page address changes
 
-The card moves to the other side of the screen if it would cover the thing you need to click.
+   **I did it** moves on if something wasn't noticed; **Repeat** says it again; **Stop** or **Esc** stops.
+5. When the task is done, a small "Done" note appears and Guido asks "Anything else?".
+
+While guiding, the card shrinks to just the current step. It moves to the other side of the screen if it would cover the thing you need to click.
 
 ## Features
 
@@ -28,7 +34,7 @@ The card moves to the other side of the screen if it would cover the thing you n
   - card number + CVV on a site Guido doesn't recognise
   - an OTP request on a non-bank website
 
-  Then the model looks at the URL and visible text. The result is a green, amber or red card, spoken; dangerous pages also get a red banner across the top. The AI can raise amber to red, never lower it.
+  Then the model looks at the URL and visible text. The result is a short note marked green, amber or red, spoken; dangerous pages also get a red bar across the top. The AI can raise amber to red, never lower it.
 - **📝 Explain form:** lists the visible form fields; the model explains each one in a sentence; click an item to put the dot on that field.
 - **📖 Explain page:** a short, simple summary of the page, spoken (the web version of the Android app's "Read this to me").
 - **From the Mac app:** Alt+G shortcut, mic input, recent tasks, Esc to stop, "Anything else?" after a task.
