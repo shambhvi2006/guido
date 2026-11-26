@@ -88,6 +88,73 @@ export function pickKey(url: string, instruction: string): string {
   return host + "|" + instruction.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+/** One step of a whole-task plan (Waylo's plan format, trimmed for the web). */
+export interface PlanStep {
+  instruction: string;
+  /** The target's visible label, exactly as on screen (or as it will likely appear on the next page). */
+  target: string;
+  controlKind: "button" | "link" | "field" | "tab" | "checkbox" | "slider" | "other";
+  action: "click" | "type";
+  text: string;
+}
+export interface Plan { clarify: string; steps: PlanStep[] }
+
+/**
+ * Plan the WHOLE task in one call (Waylo's plan-once flow): later steps are
+ * then found on the page locally, without asking the AI again. If the task is
+ * too vague to plan, the model asks ONE short question instead ("clarify").
+ * [previous] = the task the user just finished here, so follow-ups like
+ * "now open the second one" make sense.
+ */
+export function planPrompt(task: string, title: string, url: string, els: PageElement[], lang: Lang, previous = ""): string {
+  return `You guide an elderly first-time computer user through a task on a website, one small step at a time.
+Task: "${task}"
+${previous ? `They just finished this task on the same site: "${previous}". The new task may follow on from it.\n` : ""}Page now: "${title}" (${url})
+Elements visible now ("text box, empty/filled" tells you if something is typed in it):
+${elementList(els)}
+
+Write the full list of steps from this page to the end of the task (at most 8).
+For each step:
+- "instruction": one short friendly sentence, under 14 words. ${languageRule(lang)}
+- "target": the label of the thing to click or type into, copied EXACTLY as it appears in the list above. For steps on later pages, use the label it will most likely have.
+- "controlKind": button, link, field, tab, checkbox, slider or other.
+- "action": "type" when the user must type, then "text" = the words to type; otherwise "click" and "text" = "".
+If the task is too unclear to plan (for example "send it" with no idea what or to whom), return no steps and ask ONE short question in "clarify" (in the same language).
+Answer ONLY with JSON:
+{"clarify":"","steps":[{"instruction":"Type India in the search box.","target":"Search Wikipedia","controlKind":"field","action":"type","text":"India"},{"instruction":"Click the Search button.","target":"Search","controlKind":"button","action":"click","text":""}]}`;
+}
+
+const KINDS = new Set(["button", "link", "field", "tab", "checkbox", "slider", "other"]);
+
+/** Lenient plan parser. Null if the reply isn't a usable plan or question. */
+export function parsePlan(text: string): Plan | null {
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a < 0 || b <= a) return null;
+  try {
+    const o = JSON.parse(text.slice(a, b + 1));
+    const clarify = typeof o.clarify === "string" ? o.clarify.trim() : "";
+    const steps: PlanStep[] = (Array.isArray(o.steps) ? o.steps : [])
+      .map((x: Record<string, unknown>) => ({
+        instruction: String(x.instruction ?? "").trim(),
+        target: String(x.target ?? x.findDescription ?? "").trim(),
+        controlKind: (KINDS.has(String(x.controlKind)) ? x.controlKind : "other") as PlanStep["controlKind"],
+        action: x.action === "type" ? "type" : "click",
+        text: typeof x.text === "string" ? x.text.slice(0, 80) : "",
+      }))
+      .filter((x: PlanStep) => x.instruction && x.target)
+      .slice(0, 8);
+    if (!steps.length && !clarify) return null;
+    return { clarify: steps.length ? "" : clarify, steps };
+  } catch { return null; }
+}
+
+/** Key for a learned plan: site + task + language. */
+export function planKey(url: string, task: string, lang: Lang): string {
+  let host = "";
+  try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { /* */ }
+  return `${host}|${task.toLowerCase().replace(/\s+/g, " ").trim()}|${lang}`;
+}
+
 export interface NextStep {
   number: number; // 0 = task done
   choices: number[];
@@ -141,6 +208,10 @@ export function parseNextStep(text: string, max: number): NextStep | null {
 
 export const UI: Record<Lang, Record<string, string>> = {
   "en-IN": {
+    "lost": "I lost that button. Press “I did it” or Stop.",
+    "stepOf": "of",
+    "clarifyHint": "Type your answer",
+    "planning": "Planning the steps…",
     "recentL": "Recent:",
     "stepWord": "Step",
     "hello": "What do you want to do on this page?",
@@ -205,6 +276,10 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   // MACHINE-TRANSLATED — please have a native speaker check.
   "hi-IN": {
+    "lost": "वह बटन नहीं मिला। “मैंने कर दिया” या रोकें दबाएँ।",
+    "stepOf": "/",
+    "clarifyHint": "अपना जवाब लिखें",
+    "planning": "कदम तय कर रहा हूँ…",
     "recentL": "हाल में:",
     "stepWord": "चरण",
     "hello": "इस पेज पर आप क्या करना चाहते हैं?",
@@ -269,6 +344,10 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   // MACHINE-TRANSLATED — please have a native speaker check.
   "pa-IN": {
+    "lost": "ਉਹ ਬਟਨ ਨਹੀਂ ਮਿਲਿਆ। “ਮੈਂ ਕਰ ਦਿੱਤਾ” ਜਾਂ ਰੋਕੋ ਦਬਾਓ।",
+    "stepOf": "/",
+    "clarifyHint": "ਆਪਣਾ ਜਵਾਬ ਲਿਖੋ",
+    "planning": "ਕਦਮ ਤੈਅ ਕਰ ਰਿਹਾ ਹਾਂ…",
     "recentL": "ਹਾਲ ਵਿੱਚ:",
     "stepWord": "ਕਦਮ",
     "hello": "ਇਸ ਪੰਨੇ ਉੱਤੇ ਤੁਸੀਂ ਕੀ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ?",

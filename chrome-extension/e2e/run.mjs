@@ -22,8 +22,10 @@ mf.minimum_chrome_version = "130";
 writeFileSync(path.join(ext, "manifest.json"), JSON.stringify(mf));
 const ctx = await chromium.launchPersistentContext("", {
   headless: false, // extensions need the full browser; on macOS this opens a window briefly
-  args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--headless=new"],
-  viewport: { width: 1280, height: 800 },
+  args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--headless=new", "--window-size=1280,900"],
+  // Real window size, no viewport emulation: with emulation, Chrome routes
+  // mouse clicks into cross-origin frames (the Guido card) wrongly.
+  viewport: null,
 });
 const logs = [];
 let aiCalls = 0;
@@ -36,13 +38,13 @@ await ctx.route(/googleapis\.com/, async (route) => {
     let text;
     if (body.includes("protect an elderly person")) text = '{"risk":"safe","reason":"This looks like a normal page.","do":""}';
     else if (body.includes("Explain this web page")) text = "This is Mini Wiki, a small encyclopedia. You can search for articles here.";
-    else if (body.includes("Click India in the results")) text = '{"number":0,"action":"click","text":"","choices":[],"instruction":"Done! The India page is open."}';
-    else if (body.includes("Steps already done: none")) text = '{"number":1,"action":"click","text":"","choices":[],"instruction":"Click the search box."}';
-    else if (body.includes("1) Click the search box") && !body.includes("2) Type")) text = '{"number":1,"action":"type","text":"India","choices":[],"instruction":"Type India in the search box."}';
-    else if (body.includes("2) Type India") && !body.includes("Results")) text = '{"number":2,"action":"click","text":"","choices":[],"instruction":"Click the Search button."}';
-    else if (body.includes("Results") && !body.includes("Click India")) text = '{"number":1,"action":"click","text":"","choices":[],"instruction":"Click India in the results."}';
-    else text = '{"number":0,"action":"click","text":"","choices":[],"instruction":"Done! The India page is open."}';
-    console.log("MOCK", aiCalls, body.match(/Page: [^(]*/)?.[0], "->", text.slice(0, 50));
+    else if (body.includes("Write the full list of steps") && body.includes('Task: \\"send it\\"')) text = '{"clarify":"What do you want to send, and to whom?","steps":[]}';
+    else if (body.includes("Write the full list of steps")) text = JSON.stringify({ clarify: "", steps: [
+      { instruction: "Type India in the search box.", target: "Search Mini Wiki", controlKind: "field", action: "type", text: "India" },
+      { instruction: "Click the Search button.", target: "Search", controlKind: "button", action: "click", text: "" },
+      { instruction: "Click India in the results.", target: "India", controlKind: "link", action: "click", text: "" },
+    ] });
+    else text = '{"number":0,"action":"click","text":"","choices":[],"instruction":"Done!"}';
     return route.fulfill({ json: { candidates: [{ content: { role: "model", parts: [{ text }] }, finishReason: "STOP" }] } });
   }
   return route.fulfill({ json: {} });
@@ -69,36 +71,45 @@ await page.screenshot({ path: path.join(here, "shots/1-widget-open.png") });
 const hello = await f.textContent("#hello");
 console.log("hello:", hello);
 console.log("chips:", await f.$$eval(".chip", (els) => els.map((e) => e.textContent)));
-// Start a task by typing (like a user)
+const instr = async () => (await frame()?.textContent("#result"))?.trim();
+// Start the real task
 await f.fill("#task", "find india");
 await f.click("#go");
 await page.waitForTimeout(1500);
 await page.screenshot({ path: path.join(here, "shots/2-step1.png") });
-const instr = async () => (await frame()?.textContent("#result"))?.trim();
-console.log("step1:", await instr());
-// 1) "Click the search box" — just clicking into it must count
-await page.click("input[name=q]");
-await page.waitForTimeout(2200);
-console.log("step2 after clicking the box:", await instr(), "| type chip:", await frame()?.textContent("#typeChip"));
-// 2) Type the word WITHOUT pressing Enter — must count once typed
+console.log("step1:", await frame()?.textContent("#stepChip"), "|", await instr(), "| type:", await frame()?.textContent("#typeChip"));
 await page.type("input[name=q]", "India", { delay: 60 });
-await page.waitForTimeout(2600);
-console.log("step3 after typing:", await instr());
-await page.screenshot({ path: path.join(here, "shots/3-step3.png") });
-// 3) Click the Search button → navigates to results
+await page.waitForTimeout(2400);
+console.log("step2:", await frame()?.textContent("#stepChip"), "|", await instr());
+await page.screenshot({ path: path.join(here, "shots/3-step2.png") });
 await page.click("button");
 await page.waitForURL(/results/);
-await page.waitForTimeout(2600);
+await page.waitForTimeout(2400);
 f = frame();
-console.log("after nav, widget present:", !!f, "| step:", await f?.textContent("#stepChip"), await instr());
-// 4) Results page swallows clicks (stopImmediatePropagation) — must still count
+console.log("step3 (after nav):", await f?.textContent("#stepChip"), "|", await instr());
 await page.click("text=India");
 await page.waitForURL(/india/);
-await page.waitForTimeout(2600);
-await page.screenshot({ path: path.join(here, "shots/4-done.png") });
+await page.waitForTimeout(2400);
 f = frame();
-if (f) console.log("done hello:", await f.textContent("#hello"));
-console.log("toast:", await page.evaluate(() => document.querySelector(".waylo-toast")?.textContent ?? "no toast"));
+console.log("done hello:", await f?.textContent("#hello"));
+const callsFirstRun = aiCalls;
+// Same task again from the start page → learned plan, zero AI calls
+await page.goto("http://localhost:8765/");
+await page.waitForTimeout(1500);
+f = frame();
+await f.fill("#task", "find india");
+await f.click("#go");
+await page.waitForTimeout(1500);
+console.log("rerun badge:", await frame()?.textContent("#badge"), "| AI calls during rerun start:", aiCalls - callsFirstRun);
+await frame()?.click("#stop");
+await page.waitForTimeout(400);
+console.log("after Stop: card back to home =", await frame()?.$eval("#guide", (e) => e.hidden), "| home hidden =", await frame()?.$eval("#home", (e) => e.hidden), "| hello:", await frame()?.textContent("#hello"));
+// A vague task → Guido asks a question first (Waylo's clarify)
+f = frame();
+await f.fill("#task", "send it");
+await f.click("#go");
+await page.waitForTimeout(1200);
+console.log("clarify question:", await f.textContent("#hello"), "| placeholder:", await f.getAttribute("#task", "placeholder"));
 // Explain page + safety on scam page
 await page.goto("http://localhost:8765/scam.html");
 await page.waitForTimeout(1500);

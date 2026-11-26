@@ -18,20 +18,20 @@ const CSS = `
   :host { all: initial; }
   .wrap { position: fixed; bottom: 16px; z-index: 2147483646; font-family: -apple-system, "Segoe UI", system-ui, sans-serif; }
   .wrap.right { right: 16px; } .wrap.left { left: 16px; }
-  .card { width: ${W}px; max-width: calc(100vw - 24px); border-radius: 12px; overflow: hidden; background: #fff;
+  .card { width: ${W}px; max-width: calc(100vw - 24px); border-radius: 12px; background: #fff;
     border: 1px solid #E4DFD8; box-shadow: 0 8px 28px rgba(0,0,0,.14); animation: fade .15s ease-out; }
-  @keyframes fade { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
   .bar { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; cursor: grab; user-select: none;
-    border-bottom: 1px solid #EEE9E2; color: #1F2328; background: #fff; }
+    border-bottom: 1px solid #EEE9E2; color: #1F2328; background: #fff; border-radius: 12px 12px 0 0; }
   .bar:active { cursor: grabbing; }
   .logo { width: 9px; height: 9px; border-radius: 50%; background: #E53935; flex: none; }
   .title { font: 600 13px/1 -apple-system, "Segoe UI", system-ui, sans-serif; flex: 1; }
   .btn { width: 26px; height: 26px; border-radius: 6px; border: 0; background: none; color: #6B6F76;
     font: 500 16px/26px system-ui; cursor: pointer; text-align: center; padding: 0; }
   .btn:hover, .btn:focus-visible { background: #F6F4F1; color: #1F2328; outline: none; }
-  iframe { display: block; width: 100%; border: 0; background: #fff; }
+  iframe { display: block; width: 100%; border: 0; background: #fff; border-radius: 0 0 12px 12px; }
   .bubble { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #E4DFD8; cursor: pointer; background: #fff;
-    box-shadow: 0 4px 14px rgba(0,0,0,.16); display: grid; place-items: center; animation: fade .15s ease-out; }
+    box-shadow: 0 4px 14px rgba(0,0,0,.16); display: grid; place-items: center; }
   .bubble::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #E53935; }
   .bubble:hover { box-shadow: 0 6px 18px rgba(0,0,0,.22); }
   .bubble:focus-visible { outline: 2px solid #D9731A; }
@@ -90,11 +90,18 @@ function render() {
     focusOnOpen = false;
     frame.allow = "microphone";
     frame.title = "Guido";
-    frame.style.height = `${Math.min(frameHeight, innerHeight * 0.8)}px`;
+    setFrameHeight(frame);
     card.append(bar, frame);
     w.appendChild(card);
   }
   root.appendChild(w);
+}
+
+/** Frame height (attribute + style). */
+function setFrameHeight(f: HTMLIFrameElement) {
+  const h = Math.round(Math.min(frameHeight, innerHeight * 0.8));
+  f.height = String(h);
+  f.style.height = `${h}px`;
 }
 
 function enableDrag(handle: HTMLElement, w: HTMLDivElement) {
@@ -131,7 +138,7 @@ export function widgetState(): State { return state; }
 /** The app inside the iframe reports its content height; grow/shrink smoothly. */
 export function resize(height: number) {
   frameHeight = Math.max(80, Math.min(height, 700));
-  if (frame) frame.style.height = `${Math.min(frameHeight, innerHeight * 0.8)}px`;
+  if (frame) setFrameHeight(frame);
 }
 
 /** If the dot's element is under the widget, slide the widget to the other side. */

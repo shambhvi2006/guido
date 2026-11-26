@@ -194,6 +194,18 @@ object ElementFinder {
      */
     private val NON_WORD = Regex("[^\\p{L}\\p{M}\\p{N} ]")
 
+    /**
+     * British → American spelling, applied to both the step and the screen,
+     * so "Colour" matches "color" on en-IN phones (from Yash's Waylo macOS
+     * ElementFinder.usSpelling).
+     */
+    private val UK_US = listOf(
+        "centre" to "center", "colour" to "color", "grey" to "gray", "favourite" to "favorite",
+        "customise" to "customize", "licence" to "license", "catalogue" to "catalog",
+        "organise" to "organize", "cancelled" to "canceled", "programme" to "program"
+    )
+    internal fun usSpelling(s: String): String = UK_US.fold(s) { acc, (uk, us) -> acc.replace(uk, us) }
+
     /** Same tokenisation as [findElement]. */
     fun tokenize(raw: String): List<String> =
         raw.lowercase().replace(NON_WORD, " ").split(" ").filter { it.length > 2 && it !in STOP_WORDS }
@@ -433,10 +445,11 @@ object ElementFinder {
     ): ScoreBreakdown {
         var score = 0
         val parts = mutableListOf<String>()
-        val desc = description.lowercase().trim()
+        val desc = usSpelling(description.lowercase().trim())
+        @Suppress("NAME_SHADOWING") val tokens = tokens.map { usSpelling(it) }
 
-        val contentDesc = node.contentDescription?.toString()?.lowercase()?.trim()
-        val text = node.text?.toString()?.lowercase()?.trim()
+        val contentDesc = node.contentDescription?.toString()?.lowercase()?.trim()?.let { usSpelling(it) }
+        val text = node.text?.toString()?.lowercase()?.trim()?.let { usSpelling(it) }
         val viewId = node.viewIdResourceName?.substringAfterLast('/')?.lowercase()?.trim()
 
         // Strong preference for the target app's package (e.g. the real

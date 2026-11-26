@@ -12,7 +12,9 @@ import { appCheckDebugToken, appCheckSiteKey, cloudModel, firebaseConfig } from 
 import type { FromContent, PageElement, ToContent } from "./messages";
 import {
   type Lang, nextStepPrompt, parseNextStep, UI, formPrompt, parseFormExplain, pickKey, lookAlikeChoices, explainPagePrompt,
+  planPrompt, parsePlan, planKey, type PlanStep,
 } from "./prompts";
+import { findElement } from "./matcher";
 import { textCheck, webCheck, safetyPrompt, parseVerdict, type Verdict } from "./safety";
 import * as family from "./family";
 
@@ -41,8 +43,16 @@ let model: GenerativeModel | null = null;
 let deviceModelStarted = false;
 
 // ── State of the running task (saved per tab so it survives navigation) ──
-interface Run { task: string; done: string[]; running: boolean }
+interface Run { task: string; done: string[]; running: boolean; plan: PlanStep[] | null; index: number; learned: boolean; fallback: boolean }
 let running = false;
+// Waylo-style plan: one AI call plans every step; each step is then found on
+// the page locally (matcher.ts). The AI is asked again only when a step can't
+// be found. Plans that worked are remembered per site + task + language.
+let plan: PlanStep[] | null = null;
+let index = 0;
+let learned = false;
+let usedFallback = false;
+let clarifyFor: string | null = null; // the task waiting for the user's answer to a question
 let task = "";
 let done: string[] = [];
 let tabId: number | null = null;
@@ -60,7 +70,7 @@ let busy = false;
 const runKey = () => `run:${tabId}`;
 async function saveRun() {
   if (tabId == null) return;
-  if (running) await chrome.storage.session.set({ [runKey()]: { task, done, running } satisfies Run });
+  if (running) await chrome.storage.session.set({ [runKey()]: { task, done, running, plan, index, learned, fallback: usedFallback } satisfies Run });
   else await chrome.storage.session.remove(runKey());
 }
 
@@ -238,12 +248,33 @@ function scheduleNext(ms: number) {
   nextTimer = setTimeout(() => void nextStep(), ms);
 }
 
+// ── Learned plans (Waylo: "learned plans keep their target app") ─────────
+async function learnedPlan(key: string): Promise<PlanStep[] | null> {
+  const v = (await chrome.storage.local.get("plans")).plans as Record<string, PlanStep[]> | undefined;
+  return v?.[key] ?? null;
+}
+async function rememberPlan(key: string, steps: PlanStep[]) {
+  const v = ((await chrome.storage.local.get("plans")).plans ?? {}) as Record<string, PlanStep[]>;
+  delete v[key];
+  v[key] = steps;
+  await chrome.storage.local.set({ plans: Object.fromEntries(Object.entries(v).slice(-100)) });
+}
+
+function setStepLabel() {
+  $("stepChip").textContent = plan && plan.length ? `${Math.min(index + 1, plan.length)} ${t("stepOf")} ${plan.length}` : String(done.length + 1);
+}
+
+async function previousTask(): Promise<string> {
+  if (tabId == null) return "";
+  return ((await chrome.storage.session.get(`prev:${tabId}`))[`prev:${tabId}`] as string) ?? "";
+}
+
 async function nextStep() {
   if (!running || !model || busy) return;
   if (done.length >= MAX_STEPS) { finish(true); return; }
   busy = true;
   try {
-    $("stepChip").textContent = String(done.length + 1);
+    setStepLabel();
     $("taskName").textContent = task;
     typeChip.hidden = true;
     thinking();
@@ -251,39 +282,71 @@ async function nextStep() {
     if (!scan) { finish(false, t("noPage")); return; }
     lastElements = scan.elements;
     try { pageHost = new URL(scan.url).hostname; } catch { pageHost = ""; }
-    // A page with nothing to click (e.g. the article you wanted) is fine: the AI can still say "done".
-    const { text, source } = await ask(nextStepPrompt(task, scan.title, scan.url, scan.elements, done, lang()), "nextStep");
-    status.textContent = "";
-    const step = parseNextStep(text, scan.elements.length);
-    if (!step) { finish(false, t("fail")); return; }
-    if (step.number === 0) { finish(true, step.instruction); return; }
-    lastInstruction = step.instruction;
-    lastSource = source ?? "";
-    armStuckTimer();
-    step.choices = lookAlikeChoices(step, scan.elements);
-    console.info(`GUIDO_AI step n=${step.number} action=${step.action} choices=[${step.choices}] "${step.instruction}"`);
-    const typeText = step.action === "type" ? step.text ?? "" : "";
-    typeChip.textContent = typeText;
-    typeChip.hidden = !typeText;
-    if (step.choices.length >= 2) {
-      // "Which one?" memory: the user's earlier pick for this site + step.
-      const key = pickKey(scan.url, step.instruction);
-      const picks = ((await chrome.storage.local.get("picks")).picks ?? {}) as Record<string, string>;
-      const remembered = step.choices.find((n) => scan.elements[n - 1]?.label && scan.elements[n - 1].label === picks[key]);
-      if (remembered) {
+
+    // 1) Plan once (or reuse a plan that worked before).
+    if (!plan) {
+      const key = planKey(scan.url, task, lang());
+      const saved = await learnedPlan(key);
+      if (saved) {
+        plan = saved; learned = true; index = 0;
         showBadge("remembered");
-        await toContent({ type: "point", n: remembered, label: step.instruction, step: done.length + 1, typeText });
-        say(step.instruction);
+        console.info(`GUIDO_PLAN learned plan reused (${saved.length} steps) for ${key}`);
       } else {
-        pendingPick = { key, choices: step.choices };
-        await toContent({ type: "choices", ns: step.choices, label: `${step.instruction} ${t("which")}` });
-        say(`${step.instruction} ${t("which")}`);
+        result.textContent = t("planning");
+        const { text } = await ask(planPrompt(task, scan.title, scan.url, scan.elements, lang(), await previousTask()), "plan");
+        const parsed = parsePlan(text);
+        if (parsed?.clarify) { askClarify(parsed.clarify); return; }
+        plan = parsed?.steps ?? [];
+        index = 0;
+        console.info(`GUIDO_PLAN ${plan.length} steps: ${plan.map((p) => p.target).join(" → ")}`);
+      }
+    }
+    if (plan.length && index >= plan.length) { finish(true); return; }
+
+    // 2) Find the step on the page locally. Look a couple of steps ahead in
+    //    case the user already did one (or a page skipped it).
+    let match = null as ReturnType<typeof findElement>;
+    for (let k = index; plan.length && k < Math.min(index + 3, plan.length); k++) {
+      const m = findElement(plan[k].target, scan.elements, plan[k].controlKind);
+      if (m) { match = m; if (k !== index) console.info(`GUIDO_PLAN skipped ahead ${index + 1} → ${k + 1}`); index = k; break; }
+    }
+    setStepLabel();
+    armStuckTimer();
+
+    if (match && plan) {
+      const step = plan[index];
+      lastInstruction = step.instruction;
+      const typeText = step.action === "type" ? step.text : "";
+      typeChip.textContent = typeText; typeChip.hidden = !typeText;
+      console.info(`GUIDO_MATCH local step ${index + 1}: "${step.target}" → "${match.best.label}" score=${match.score} alternates=${match.alternates.length}`);
+      if (match.alternates.length) {
+        await whichOne([match.best, ...match.alternates].map((e) => e.n), scan.url, step.instruction, typeText, scan.elements);
+      } else {
+        const ok = await toContent<{ ok: boolean }>({ type: "point", n: match.best.n, label: step.instruction, step: index + 1, typeText });
+        if (!ok?.ok) status.textContent = t("lost");
+        say(step.instruction);
       }
     } else {
-      const ok = await toContent<{ ok: boolean }>({ type: "point", n: step.number, label: step.instruction, step: done.length + 1, typeText });
-      if (!ok?.ok) status.textContent = "I lost that button — press ✅ or ⏹ and try again.";
-      say(step.instruction);
+      // 3) Not on this page as planned: ask the AI for just this step.
+      usedFallback = true;
+      const { text, source } = await ask(nextStepPrompt(task, scan.title, scan.url, scan.elements, done, lang()), "nextStep");
+      const step = parseNextStep(text, scan.elements.length);
+      if (!step) { finish(false, t("fail")); return; }
+      if (step.number === 0) { finish(true, step.instruction); return; }
+      lastInstruction = step.instruction;
+      lastSource = source ?? "";
+      step.choices = lookAlikeChoices(step, scan.elements);
+      console.info(`GUIDO_AI step n=${step.number} action=${step.action} choices=[${step.choices}] "${step.instruction}"`);
+      const typeText = step.action === "type" ? step.text ?? "" : "";
+      typeChip.textContent = typeText; typeChip.hidden = !typeText;
+      if (step.choices.length >= 2) await whichOne(step.choices, scan.url, step.instruction, typeText, scan.elements);
+      else {
+        const ok = await toContent<{ ok: boolean }>({ type: "point", n: step.number, label: step.instruction, step: done.length + 1, typeText });
+        if (!ok?.ok) status.textContent = t("lost");
+        say(step.instruction);
+      }
     }
+    status.textContent = status.textContent === t("lost") ? status.textContent : "";
     await saveRun();
   } catch (e) {
     console.error("GUIDO_AI fn=nextStep source=FAILED", e);
@@ -294,9 +357,43 @@ async function nextStep() {
   }
 }
 
+/** "Which one?" — remembered pick first, otherwise numbered circles. */
+async function whichOne(ns: number[], url: string, instruction: string, typeText: string, els: PageElement[]) {
+  const key = pickKey(url, instruction);
+  const picks = ((await chrome.storage.local.get("picks")).picks ?? {}) as Record<string, string>;
+  const remembered = ns.find((n) => els[n - 1]?.label && els[n - 1].label === picks[key]);
+  if (remembered) {
+    showBadge("remembered");
+    await toContent({ type: "point", n: remembered, label: instruction, step: (plan ? index : done.length) + 1, typeText });
+    say(instruction);
+  } else {
+    pendingPick = { key, choices: ns };
+    await toContent({ type: "choices", ns, label: `${instruction} ${t("which")}` });
+    say(`${instruction} ${t("which")}`);
+  }
+}
+
+/** The planner asked a question (Waylo's "clarify"): show it, let the user type or say the answer. */
+function askClarify(question: string) {
+  clarifyFor = task;
+  running = false;
+  plan = null;
+  void saveRun();
+  void toContent({ type: "clear" });
+  showGuide(false);
+  $("hello").textContent = question;
+  taskBox.value = "";
+  taskBox.placeholder = t("clarifyHint");
+  taskBox.focus();
+  speak(question);
+}
+
 async function start(text: string) {
-  task = text.trim();
-  if (!task) { taskBox.focus(); return; }
+  const typed = text.trim();
+  if (!typed) { taskBox.focus(); return; }
+  task = clarifyFor ? `${clarifyFor}. ${typed}` : typed;
+  clarifyFor = null;
+  taskBox.placeholder = t("placeholder");
   if (!configured || !model) { say(t("notConfigured")); return; }
   void startDeviceModel(); // user gesture → allowed to start the Nano download
   safeCard.hidden = true;
@@ -305,9 +402,10 @@ async function start(text: string) {
   tabId = tabId ?? (await resolveTab());
   try { pageHost = new URL((await chrome.tabs.get(tabId!)).url ?? "").hostname; } catch { pageHost = ""; }
   void family.logEvent("task_started", task, pageHost, lang(), "none");
-  await remember(task);
+  await remember(typed);
   running = true;
   done = [];
+  plan = null; index = 0; learned = false; usedFallback = false;
   showGuide(true);
   await saveRun();
   await nextStep();
@@ -317,6 +415,11 @@ function finish(success: boolean, message?: string) {
   if (running && success) {
     void family.logEvent("task_completed", task, pageHost, lang(), aiLabel(lastSource));
     void toContent({ type: "celebrate", text: t("celebrate") });
+    // Remember a plan that worked as planned; remember the task for follow-ups.
+    if (plan && plan.length && !learned && !usedFallback) {
+      void chrome.tabs.get(tabId!).then((tab) => rememberPlan(planKey(tab.url ?? "https://" + pageHost, task, lang()), plan!)).catch(() => {});
+    }
+    if (tabId != null) void chrome.storage.session.set({ [`prev:${tabId}`]: task });
   } else {
     void toContent({ type: "clear" });
   }
@@ -332,12 +435,13 @@ function finish(success: boolean, message?: string) {
   speak(msg);
 }
 
-/** "✅ I did it": for clicks the page didn't report (menus, custom widgets). */
+/** "I did it": for clicks the page didn't report (menus, custom widgets). */
 function markDone() {
   if (!running) return;
   clearTimeout(stuckTimer);
   void toContent({ type: "clear" });
   done.push(lastInstruction);
+  index++;
   void saveRun();
   scheduleNext(300);
 }
@@ -558,6 +662,7 @@ chrome.runtime.onMessage.addListener((msg: FromContent, sender) => {
   }
   pendingPick = null;
   done.push(lastInstruction || label);
+  index++;
   void saveRun(); // before the page navigates away and takes this widget with it
   scheduleNext(1200);
 });
@@ -586,8 +691,9 @@ void (async () => {
     const saved = (await chrome.storage.session.get(runKey()))[runKey()] as Run | undefined;
     if (saved?.running) {
       task = saved.task; done = saved.done; running = true;
+      plan = saved.plan ?? null; index = saved.index ?? 0; learned = !!saved.learned; usedFallback = !!saved.fallback;
       showGuide(true);
-      $("stepChip").textContent = String(done.length + 1);
+      setStepLabel();
       $("taskName").textContent = task;
       thinking();
       scheduleNext(700);

@@ -1,6 +1,8 @@
 # Guido for Chrome (Guido Hybrid)
 
-Guido is a hackathon rebuild of an earlier prototype called Waylo. Everything in this folder was written during the hackathon.
+Guido is a hackathon rebuild of an earlier prototype called Waylo (Shambhvi Sharma and Yash). The extension was written during the hackathon. Its planning and matching logic is a TypeScript port of Yash's Waylo macOS app:
+- `src/matcher.ts` comes from its ElementFinder.
+- Plan once, clarifying questions, follow-ups and learned plans come from its guidance engine.
 
 A Manifest V3 extension that shows a small Guido card on the page. You type what you want to do; Guido puts a red dot on the next thing to click and says the step out loud in **English, Hindi or Punjabi**. When you click it, Guido looks at the page again and gives the next step.
 
@@ -23,6 +25,14 @@ Click the **Guido icon** in the toolbar (or press **Alt+G**). A small, plain **G
 5. When the task is done, a small "Done" note appears and Guido asks "Anything else?".
 
 While guiding, the card shrinks to just the current step. It moves to the other side of the screen if it would cover the thing you need to click.
+
+## How a task runs (plan once, match locally)
+
+1. **One AI call plans the whole task** from the current page: a list of steps, each naming its target's visible label and kind (button, link, field…). If the task is too vague, the AI asks one short question instead, and your answer is added to the task.
+2. **Each step is found on the page locally** by text scoring (`matcher.ts`). Whole words beat substrings, the right kind of control wins, British and American spellings match, and when a dialog is open only the dialog counts. Guido looks a couple of steps ahead in case one was already done.
+3. **The AI is asked again only when a step can't be found** on the page as planned.
+4. **A plan that worked is remembered** per site, task and language, so next time there's no AI call at all (badge: Remembered).
+5. **Follow-ups:** after a task, the next task on the same tab tells the AI what you just did, so "now open the second one" makes sense.
 
 ## Features
 

@@ -41,6 +41,34 @@ Many older people in India own a smartphone but depend on a child or grandchild 
 - A practice mode with safe fake screens.
 - A production App Check provider for the extension.
 
-## What we built during the hackathon
+## Team
 
-Everything in this repository. Guido is a from-scratch rebuild on Firebase of an earlier prototype called Waylo. Waylo used its own server for AI and object detection; Guido removes that server entirely and uses Firebase AI Logic (hybrid on-device + cloud), App Check, Firestore and Anonymous Auth. During the hackathon we built: the hybrid AI router, the foreground help panel, the "Which one?" flow, Hindi and Punjabi support, plan memory, Read this to me, the scam shield, learns-to-let-go, the caregiver feed and dashboard, and the Chrome extension.
+- **Shambhvi Sharma**
+- **Yash** (built the earlier Waylo prototype's Android and macOS apps)
+
+## What existed before, and what we built during the hackathon
+
+Guido grew out of **Waylo**, our earlier prototype: an Android accessibility app and a macOS app that guided people with a red dot, using their own server for AI and object detection.
+
+**Reused from Waylo** (written before the hackathon, mostly by Yash):
+- The Android app's foundation: the accessibility service, overlay, guidance engine and on-device element finder. This was the starting commit of this repo.
+- The ideas and logic from the Waylo macOS app, ported to the Chrome extension:
+  - planning a whole task once, then finding each step on the page by local text scoring (`chrome-extension/src/matcher.ts` is a port of its ElementFinder)
+  - asking a clarifying question when a task is too vague
+  - follow-up tasks
+  - remembering plans that worked
+  - US/UK spelling matching
+  - focusing on an open dialog
+
+**Built during the hackathon:**
+- The move to Firebase: the Waylo server, YOLO detector and paywall were removed. In their place: Firebase AI Logic with hybrid on-device and cloud inference, App Check, Firestore and Anonymous Auth.
+- The foreground help panel. On-device Gemini Nano only runs in the foreground, and this panel is how Guido gets around that.
+- "Which one?" numbered choices.
+- Hindi and Punjabi.
+- Plan memory on Android.
+- Read this to me.
+- The scam shield, with shared rules on Android and the web.
+- Learns to let go.
+- The caregiver feed and dashboard.
+- The Chrome extension: floating card, step detection, Is this page safe?, Explain this form, Explain this page, family link.
+- The phone-test script and Diagnostics screen.

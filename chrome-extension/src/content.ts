@@ -13,6 +13,7 @@ const isCurrent = () => G.__guidoGen === MY_GEN;
 const SELECTOR = [
   "button", "a[href]", "input:not([type=hidden]):not([type=password])", "select", "textarea", "summary",
   "[role=button]", "[role=link]", "[role=tab]", "[role=menuitem]", "[role=checkbox]", "[role=radio]",
+  "[role=slider]", "[role=switch]", "[role=option]", "[role=combobox]",
   "[contenteditable=true]",
 ].join(",");
 const MAX_ELEMENTS = 80;
@@ -61,8 +62,24 @@ function fieldState(el: Element): "empty" | "filled" {
   return v.trim().length > 0 ? "filled" : "empty";
 }
 
+/**
+ * An open modal dialog, if any. When one is open, only its contents count —
+ * the page behind it can't be clicked anyway (Waylo: "confine the search to
+ * the open modal/sheet").
+ */
+function openModal(): Element | null {
+  const candidates = document.querySelectorAll("dialog[open], [role=dialog][aria-modal=true], [role=alertdialog], [aria-modal=true]");
+  for (const d of Array.from(candidates).reverse()) {
+    if (d.closest("#guido-widget-host")) continue;
+    const r = d.getBoundingClientRect();
+    if (r.width > 40 && r.height > 40 && isVisible(d)) return d;
+  }
+  return null;
+}
+
 function scan(): PageElement[] {
-  const all = Array.from(document.querySelectorAll(SELECTOR)).filter(isVisible);
+  const root = openModal() ?? document;
+  const all = Array.from(root.querySelectorAll(SELECTOR)).filter(isVisible);
   // Drop elements nested inside another candidate with the same label (e.g. <a><span role=button>).
   const kept = all.filter((el) => !all.some((o) => o !== el && o.contains(el) && labelOf(o) === labelOf(el)));
   numbered = kept.slice(0, MAX_ELEMENTS);
@@ -71,7 +88,7 @@ function scan(): PageElement[] {
     return {
       n: i + 1,
       tag: el.tagName.toLowerCase(),
-      role: el.getAttribute("role") ?? "",
+      role: el.getAttribute("role") ?? (el instanceof HTMLInputElement && el.type === "range" ? "slider" : el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio") ? el.type : ""),
       label: labelOf(el),
       x: Math.round(r.left + r.width / 2),
       y: Math.round(r.top + r.height / 2),

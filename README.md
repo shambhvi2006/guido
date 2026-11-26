@@ -2,7 +2,7 @@
 
 Guido helps elderly people and first-time smartphone users in India use their phone and the web on their own. It puts a dot on the next thing to tap and says the step out loud in **English, Hindi or Punjabi**. It also reads letters and bills aloud, warns about scams, and steps back as the user learns.
 
-**Guido is a rebuild of an earlier prototype called Waylo.** Everything in this repository was written for the #BuildHybridAI hackathon, on **Firebase AI Logic** (hybrid on-device + cloud inference) with **App Check**. The earlier Waylo prototype used a different backend (its own server); none of that is used here. The folder is still called `waylo-hybrid` and the Kotlin package is still `com.waylo`; the app's applicationId is `com.guido.app`.
+**Guido is a rebuild of an earlier prototype called Waylo**, by Shambhvi Sharma and Yash. The Android app started from Waylo's Android code. The Chrome extension borrows ideas and logic from Waylo's macOS app, ported to TypeScript: plan once, local element matching, clarifying questions, follow-ups and learned plans. For #BuildHybridAI we moved everything to **Firebase AI Logic** (hybrid on-device + cloud inference) with **App Check**, and built the features listed in `docs/DEVPOST_DRAFT.md`. The earlier Waylo backend (its own server) is not used here. The folder is still called `waylo-hybrid` and the Kotlin package is still `com.waylo`; the app's applicationId is `com.guido.app`.
 
 Guido is free to use. License: Apache-2.0 (see `LICENSE`).
 
