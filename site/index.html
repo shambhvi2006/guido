@@ -3,87 +3,300 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Guido — a patient helper for your phone</title>
-  <meta name="description" content="Guido points at the next thing to tap and says it out loud in English, Hindi or Punjabi. On-device AI first. Free.">
+  <title>Guido · shows you where to tap, in your language</title>
+  <meta name="description" content="Guido puts a red dot on the next thing to tap and says the step out loud in English, Hindi or Punjabi. For Android and Chrome. On-device AI first. Free.">
+  <meta property="og:title" content="Guido">
+  <meta property="og:description" content="A patient helper for your phone and computer. Shows where to tap, says it in your language, warns you about scams.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23E53935'/%3E%3C/svg%3E">
   <style>
-    /* Guido design tokens (same as the app, extension and dashboard) */
-    :root { --bg:#FFF8F0; --fg:#16212E; --card:#FFFFFF; --muted:#5C6672; --line:#EADFD2; --accent:#F28C28; --on-accent:#1A1206; --dot:#E53935; --radius:16px; }
-    @media (prefers-color-scheme: dark) { :root { --bg:#16212E; --fg:#FFF8F0; --card:#22303F; --muted:#C9C2B8; --line:#2C3D50; } }
+    :root {
+      --bg: #FBF8F3; --paper: #FFFFFF; --fg: #1C1F23; --muted: #62666D; --line: #E6E0D6;
+      --accent: #B85F12; --dot: #E53935; --green: #1E7F4F; --amber: #8A5A00; --red: #B42318;
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Serif Devanagari", serif;
+      --sans: -apple-system, "Segoe UI", system-ui, "Noto Sans Devanagari", "Noto Sans Gurmukhi", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) { --bg: #15171A; --paper: #1D2024; --fg: #EDEAE4; --muted: #A4A7AD; --line: #2E3237; --accent: #F0954A; --green: #4CC38A; --amber: #E7B04B; --red: #FF7A6E; }
+    }
+    :root[data-theme="dark"] { --bg: #15171A; --paper: #1D2024; --fg: #EDEAE4; --muted: #A4A7AD; --line: #2E3237; --accent: #F0954A; --green: #4CC38A; --amber: #E7B04B; --red: #FF7A6E; }
+
     * { box-sizing: border-box; }
-    body { margin:0; background:var(--bg); color:var(--fg); font: 20px/1.55 system-ui, "Noto Sans Devanagari", sans-serif; }
-    .wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
-    header { padding: 56px 0 32px; }
-    .logo { display:flex; align-items:center; gap:14px; font-size: 28px; font-weight: 700; }
-    .logo::before { content:""; width:26px; height:26px; border-radius:50%; background:var(--dot); box-shadow:0 0 0 9px rgba(242,140,40,.35); }
-    h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.1; margin: 28px 0 8px; }
-    .hi { font-size: clamp(22px, 3.5vw, 30px); color: var(--muted); margin: 0 0 24px; }
-    .cta { display:flex; flex-wrap:wrap; gap:12px; }
-    .btn { display:inline-flex; align-items:center; min-height:64px; padding:0 26px; border-radius:var(--radius); background:var(--accent); color:var(--on-accent); font-weight:700; text-decoration:none; }
-    .btn.secondary { background:transparent; color:var(--fg); border:2px solid var(--accent); }
-    section { padding: 32px 0; }
-    h2 { font-size: 32px; margin: 0 0 16px; }
-    .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .card { background:var(--card); border-radius:var(--radius); padding:22px; border:1px solid var(--line); }
-    .card h3 { margin: 0 0 8px; font-size: 24px; }
-    .video { aspect-ratio: 16/9; background: var(--card); border: 2px dashed var(--line); border-radius: var(--radius); display:grid; place-items:center; color: var(--muted); text-align:center; padding: 16px; }
-    ul.privacy { padding-left: 26px; } ul.privacy li { margin: 8px 0; }
-    footer { padding: 40px 0 64px; color: var(--muted); font-size: 17px; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.6 var(--sans); }
     a { color: inherit; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font: 600 20px/1 var(--sans); text-decoration: none; }
+    .brand i { width: 12px; height: 12px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 5px rgba(229,57,53,.18); }
+    nav ul { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; font-size: 15px; color: var(--muted); }
+    nav ul a { text-decoration: none; } nav ul a:hover { color: var(--fg); }
+    @media (max-width: 640px) { nav ul { display: none; } }
+
+    .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; padding: 48px 0 72px; }
+    @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding-top: 24px; } }
+    h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; }
+    h1 { font-size: clamp(38px, 6vw, 60px); line-height: 1.05; margin: 0 0 18px; }
+    h1 em { font-style: normal; color: var(--dot); }
+    .lede { font-size: 20px; color: var(--muted); margin: 0 0 10px; max-width: 34em; }
+    .langline { font-size: 18px; margin: 0 0 28px; }
+    .langline span { color: var(--muted); }
+    .cta { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 22px; border-radius: 10px; font-weight: 600; font-size: 17px; text-decoration: none; border: 1.5px solid var(--fg); }
+    .btn.primary { background: var(--fg); color: var(--bg); }
+    .btn.primary:hover { opacity: .9; }
+    .btn:not(.primary):hover { background: var(--paper); }
+    .note { font-size: 14px; color: var(--muted); margin-top: 12px; }
+
+    .phone { justify-self: center; width: 280px; max-width: 100%; aspect-ratio: 9 / 18.5; border-radius: 38px; background: #111; padding: 10px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.35); }
+    .screen { position: relative; height: 100%; border-radius: 30px; background: #fff; color: #1C1F23; overflow: hidden; font-size: 13px; }
+    .sbar { height: 28px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 11px; color: #555; }
+    .appbar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid #eee; }
+    .av { width: 30px; height: 30px; border-radius: 50%; background: #E9E4DA; display: grid; place-items: center; font-weight: 600; font-size: 12px; }
+    .msg { margin: 10px 14px; padding: 8px 10px; border-radius: 12px; background: #F2F0EC; max-width: 75%; }
+    .msg.me { margin-left: auto; background: #E7F1EA; }
+    .compose { position: absolute; left: 10px; right: 10px; bottom: 16px; display: flex; gap: 8px; align-items: center; }
+    .compose .field { flex: 1; height: 36px; border-radius: 18px; border: 1px solid #ddd; padding: 0 12px; display: flex; align-items: center; color: #999; }
+    .clip { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #ddd; display: grid; place-items: center; }
+    .clip svg { width: 16px; height: 16px; }
+    .clip::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--dot); }
+    .reddot { position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--dot); animation: pulse 1.8s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(229,57,53,.45); } 70% { box-shadow: 0 0 0 14px rgba(229,57,53,0); } 100% { box-shadow: 0 0 0 0 rgba(229,57,53,0); } }
+    @media (prefers-reduced-motion: reduce) { .reddot { animation: none; } }
+    .say { position: absolute; left: 12px; right: 12px; bottom: 66px; background: #1C1F23; color: #fff; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.4; }
+    .say b { color: #FFB27A; font-weight: 600; }
+    .say small { display: block; color: #bbb; margin-top: 4px; font-size: 11px; }
+
+    section { padding: 64px 0; border-top: 1px solid var(--line); }
+    .kicker { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 10px; }
+    h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 18px; max-width: 22em; }
+    .intro { color: var(--muted); max-width: 40em; margin: 0 0 36px; }
+
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; padding: 0; margin: 0; list-style: none; counter-reset: s; }
+    @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+    .steps li::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--fg); font-weight: 600; margin-bottom: 14px; }
+    .steps h3 { font-size: 22px; margin: 0 0 6px; }
+    .steps p { margin: 0; color: var(--muted); }
+
+    .features { display: grid; grid-template-columns: repeat(2, 1fr); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--paper); }
+    .feature { padding: 26px 26px 28px; border-bottom: 1px solid var(--line); }
+    .feature:nth-child(odd) { border-right: 1px solid var(--line); }
+    .feature:nth-last-child(-n+2) { border-bottom: 0; }
+    @media (max-width: 760px) {
+      .features { grid-template-columns: 1fr; }
+      .feature:nth-child(odd) { border-right: 0; }
+      .feature:nth-last-child(2) { border-bottom: 1px solid var(--line); }
+    }
+    .feature h3 { font-size: 22px; margin: 0 0 6px; }
+    .feature p { margin: 0; color: var(--muted); }
+    .feature .where { font-size: 13px; margin-top: 10px; letter-spacing: .02em; }
+
+    .verdicts, .langs, .get { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 760px) { .verdicts, .langs, .get { grid-template-columns: 1fr; } }
+    .v { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid; border-radius: 10px; padding: 16px 18px; }
+    .v .sms { font-size: 15px; color: var(--muted); margin: 0 0 10px; font-style: italic; }
+    .v strong { display: block; margin-bottom: 4px; }
+    .v p:last-child { margin: 0; font-size: 16px; }
+    .v.g { border-left-color: var(--green); } .v.g strong { color: var(--green); }
+    .v.a { border-left-color: var(--amber); } .v.a strong { color: var(--amber); }
+    .v.r { border-left-color: var(--red); } .v.r strong { color: var(--red); }
+
+    .lang { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+    .lang .n { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .lang .s { font-size: 20px; margin-top: 6px; }
+
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+    @media (max-width: 760px) { .two { grid-template-columns: 1fr; gap: 24px; } }
+    .plist { list-style: none; padding: 0; margin: 0; }
+    .plist li { padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .plist li:first-child { padding-top: 0; }
+    .plist b { display: block; }
+    .plist span { color: var(--muted); }
+    .badges { display: flex; flex-direction: column; gap: 10px; }
+    .badge { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+    .badge b { display: block; }
+    .badge span { color: var(--muted); font-size: 16px; }
+
+    .feed { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 8px 18px; align-self: start; }
+    .ev { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+    .ev:last-child { border-bottom: 0; }
+    .ev i { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 8px; }
+    .ev.ok i { background: var(--green); } .ev.stuck i { background: var(--amber); } .ev.scam i { background: var(--red); }
+    .ev small { display: block; color: var(--muted); font-size: 13px; }
+
+    .video { aspect-ratio: 16 / 9; border: 1.5px dashed var(--line); border-radius: 14px; display: grid; place-items: center; color: var(--muted); background: var(--paper); text-align: center; padding: 16px; }
+    .getc { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+    .getc h3 { margin: 0; font-size: 22px; }
+    .getc p { margin: 0; color: var(--muted); font-size: 16px; flex: 1; }
+    .getc .btn { align-self: flex-start; min-height: 44px; font-size: 15px; }
+
+    .team { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 640px; }
+    @media (max-width: 560px) { .team { grid-template-columns: 1fr; } }
+    .person { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: var(--paper); }
+    .person span { display: block; color: var(--muted); font-size: 15px; }
+
+    footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: 15px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <header>
-      <div class="logo">Guido</div>
-      <h1>A patient helper that shows you where to tap and says it out loud.</h1>
-      <p class="hi">गाइडो — आपके फ़ोन का धैर्यवान साथी। हर कदम दिखाता है, आपकी भाषा में बताता है।</p>
-      <div class="cta">
-        <a class="btn" href="#download"><!-- TODO: Play Store / APK link -->Get the Android app</a>
-        <a class="btn secondary" href="#download"><!-- TODO: Chrome Web Store link -->Add to Chrome</a>
+    <nav>
+      <a class="brand" href="#"><i></i>Guido</a>
+      <ul>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#family">For families</a></li>
+        <li><a href="#get">Get Guido</a></li>
+      </ul>
+    </nav>
+
+    <header class="hero">
+      <div>
+        <h1>Shows you where to tap. <em>Says it in your language.</em></h1>
+        <p class="lede">Guido is a patient helper for older and first-time smartphone users. Ask for something, then follow the red dot one step at a time on your own phone or computer.</p>
+        <p class="langline">गाइडो — हर कदम दिखाता है, आपकी भाषा में बताता है। <span>· English · हिंदी · ਪੰਜਾਬੀ</span></p>
+        <div class="cta">
+          <a class="btn primary" href="#get">Get the Android app</a>
+          <a class="btn" href="#get">Add to Chrome</a>
+        </div>
+        <p class="note">Free. Open source. On-device AI first.</p>
+      </div>
+
+      <div class="phone" role="img" aria-label="A phone showing a chat. A red dot marks the attach button, and Guido says: Step 2 of 4, tap the paper clip to add a photo.">
+        <div class="screen">
+          <div class="sbar"><span>4:12</span><span>4G</span></div>
+          <div class="appbar"><div class="av">R</div><div><b>Rahul</b><div style="font-size:11px;color:#888">online</div></div></div>
+          <div class="msg">Ma, can you send me the photo from yesterday?</div>
+          <div class="msg me">Ok beta, one minute</div>
+          <div class="say"><b>Step 2 of 4</b><br>Tap the paper clip to add a photo.<small>फ़ोटो जोड़ने के लिए पेपर क्लिप दबाएँ।</small></div>
+          <div class="compose">
+            <div class="field">Message</div>
+            <div class="clip"><svg viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7-7l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg><span class="reddot"></span></div>
+          </div>
+        </div>
       </div>
     </header>
 
     <section>
-      <h2>The problem</h2>
-      <p>Millions of parents and grandparents in India own a smartphone but need someone else for anything beyond a call. Help usually means a child grabbing the phone and doing it for them, so they never learn. They are also the people scammers target with "share your OTP" and "update your KYC" messages.</p>
+      <p class="kicker">Why Guido</p>
+      <h2>Most help today means someone takes the phone and does it for you.</h2>
+      <p class="intro">Millions of parents and grandparents in India own a smartphone but still need a child for anything beyond a call. When someone else does it for them, they never learn how. They are also the people who get messages like "share your OTP" and "your KYC expires today". Guido stays beside them instead: it points, explains, and steps back once they know the way.</p>
     </section>
 
-    <section>
-      <h2>What Guido does</h2>
-      <div class="grid">
-        <div class="card"><h3>🤝 Step by step, on the real app</h3><p>Say or type what you want ("send a photo to my son on WhatsApp"). A red dot shows the next tap and Guido says the step in English, Hindi or Punjabi. After a few times it steps back and lets you try first.</p></div>
-        <div class="card"><h3>🛡️ Is this safe?</h3><p>One tap checks the message or page in front of you. Green, amber or red, in plain words: "This asks for your OTP. Real banks never do. Close it and call your family."</p></div>
-        <div class="card"><h3>📄 Read this to me</h3><p>Point the camera at a bill, letter or medicine box. Guido explains what it is, what matters (amounts, dates) and what to do. The photo is never saved.</p></div>
+    <section id="how">
+      <p class="kicker">How it works</p>
+      <h2>Ask, follow the dot, done.</h2>
+      <ol class="steps">
+        <li><h3>Say what you want</h3><p>Speak or type it: "send a photo to Rahul on WhatsApp", "pay my electricity bill", "find the contact page".</p></li>
+        <li><h3>Follow the red dot</h3><p>A red dot marks the next thing to tap, and Guido says the step out loud. You tap it yourself, and Guido notices and moves on.</p></li>
+        <li><h3>Next time, try it alone</h3><p>After a few times Guido says less and waits for you to try first. The goal is that one day you won't need it.</p></li>
+      </ol>
+    </section>
+
+    <section id="features">
+      <p class="kicker">Features</p>
+      <h2>Made for people who are still learning, and for the people who worry about them.</h2>
+      <div class="features">
+        <div class="feature"><h3>Step by step, on the real app</h3><p>Guido works inside the apps you already use. It never taps for you. When two buttons look alike, it numbers them and asks "Which one?", and remembers your answer.</p><p class="where">Android · Chrome</p></div>
+        <div class="feature"><h3>Is this safe?</h3><p>One tap checks the message or web page in front of you. You get green, amber or red, with a reason in plain words. A first check works even offline.</p><p class="where">Android · Chrome</p></div>
+        <div class="feature"><h3>Read this to me</h3><p>Point the camera at a bill, letter or medicine box. Guido tells you what it is, what matters (amounts, dates, doses) and what to do. The photo is never saved.</p><p class="where">Android</p></div>
+        <div class="feature"><h3>Explain this form or page</h3><p>On a computer, Guido explains each box on a form in one sentence and puts the dot on it, or sums up a long page in a few lines. It never reads passwords.</p><p class="where">Chrome</p></div>
+        <div class="feature"><h3>Works without sound</h3><p>Everything works by typing too. Turn sound off and every step appears as a big caption, or pick a slower voice.</p><p class="where">Android · Chrome</p></div>
+        <div class="feature"><h3>Guido Family</h3><p>A son or daughter connects with a 6-digit code and sees when Mom got stuck or got a scam warning. They see the task name, never the screen.</p><p class="where">Web dashboard</p></div>
       </div>
     </section>
 
     <section>
-      <h2>See it in action</h2>
-      <div class="video"><!-- TODO: embed the demo video (YouTube iframe) -->Demo video coming soon</div>
-    </section>
-
-    <section>
-      <h2>How Guido protects your privacy</h2>
-      <ul class="privacy">
-        <li><strong>On-device first.</strong> Guido uses Gemini Nano on your phone or in Chrome when it can (🔒). The cloud is only a backup (☁️), and every answer shows which one was used.</li>
-        <li><strong>No screenshots are stored.</strong> Screens and photos are used for one answer and then thrown away.</li>
-        <li><strong>Stays off in payment apps.</strong> Guido turns itself off inside banking and UPI apps.</li>
-        <li><strong>Passwords are never read</strong>, and what you type into forms never leaves the page.</li>
-        <li><strong>Family sees tasks, not screens.</strong> If you connect a family member, they only see things like "got stuck on sending a photo", never your messages.</li>
-        <li><strong>Free</strong>, open source (Apache-2.0).</li>
-      </ul>
-    </section>
-
-    <section id="download">
-      <h2>Get Guido</h2>
-      <div class="cta">
-        <a class="btn" href="#"><!-- TODO -->Android app (coming soon)</a>
-        <a class="btn secondary" href="#"><!-- TODO -->Chrome extension (coming soon)</a>
-        <a class="btn secondary" href="#"><!-- TODO: GitHub repo URL -->Source code on GitHub</a>
+      <p class="kicker">Is this safe?</p>
+      <h2>Clear answers, in plain words.</h2>
+      <p class="intro">An OTP from your bank is normal. Someone asking you to share it is not. Guido looks for the risky word and the pressure together, so real messages don't set off false alarms.</p>
+      <div class="verdicts">
+        <div class="v g"><p class="sms">"Your electricity bill of ₹1,240 is due on 5 Dec."</p><strong>Looks fine</strong><p>A normal bill reminder. Nothing here asks for your details.</p></div>
+        <div class="v a"><p class="sms">"123456 is your OTP. Do not share it with anyone."</p><strong>Be careful</strong><p>This is an OTP. Use it only if you asked for it, and never tell it to anyone who calls.</p></div>
+        <div class="v r"><p class="sms">"KYC pending. Share OTP within 24 hrs or account will be blocked."</p><strong>Danger</strong><p>Real banks never ask for your OTP. Don't reply. Call your family or your bank.</p></div>
       </div>
     </section>
 
-    <footer>Built for #BuildHybridAI with Firebase AI Logic (hybrid on-device + cloud), App Check and Firestore. Guido is a rebuild of an earlier prototype called Waylo.</footer>
+    <section>
+      <p class="kicker">Languages</p>
+      <h2>Every button, every step, every warning.</h2>
+      <div class="langs">
+        <div class="lang"><div class="n">English</div><div class="s">Tap the paper clip.</div></div>
+        <div class="lang"><div class="n">हिंदी · Hindi</div><div class="s">पेपर क्लिप दबाएँ।</div></div>
+        <div class="lang"><div class="n">ਪੰਜਾਬੀ · Punjabi</div><div class="s">ਪੇਪਰ ਕਲਿੱਪ ਦਬਾਓ।</div></div>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <div class="two">
+        <div>
+          <p class="kicker">Privacy</p>
+          <h2>Your screen stays yours.</h2>
+          <ul class="plist">
+            <li><b>On-device first</b><span>Guido uses Gemini Nano on your phone or in Chrome when it can. The cloud is only a backup.</span></li>
+            <li><b>Nothing is kept</b><span>Screens and photos are used for one answer, then thrown away.</span></li>
+            <li><b>Off in payment apps</b><span>Guido turns itself off inside banking and UPI apps.</span></li>
+            <li><b>Passwords are never read</b><span>What you type into forms never leaves the page.</span></li>
+          </ul>
+        </div>
+        <div>
+          <p class="kicker">Every answer says where it came from</p>
+          <div class="badges">
+            <div class="badge"><b>On your phone</b><span>Answered by AI on your own device. Nothing left it.</span></div>
+            <div class="badge"><b>Cloud help</b><span>Your device couldn't answer, so a cloud model did.</span></div>
+            <div class="badge"><b>Remembered</b><span>You've done this before, so no AI was needed.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="family">
+      <div class="two">
+        <div>
+          <p class="kicker">For families</p>
+          <h2>Know when they need you, without watching their screen.</h2>
+          <p class="intro">Guido Family is a small web page for a son, daughter or grandchild. Connect once with the 6-digit code from Guido. You'll see when a task worked, when someone got stuck, and when Guido warned about a scam. You see what they asked for, never their messages.</p>
+        </div>
+        <div class="feed" aria-label="Example family feed">
+          <div class="ev scam"><i></i><div>Scam warning: a message asked for an OTP<small>Phone · Messages · 4:31 PM</small></div></div>
+          <div class="ev ok"><i></i><div>Done: send a photo to Rahul on WhatsApp<small>Phone · WhatsApp · 4:15 PM · on the phone</small></div></div>
+          <div class="ev stuck"><i></i><div>Got stuck: pay the electricity bill<small>Chrome · 11:02 AM</small></div></div>
+          <div class="ev ok"><i></i><div>Done: video call Priya<small>Phone · WhatsApp · yesterday</small></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <p class="kicker">See it</p>
+      <h2>Three minutes with Guido.</h2>
+      <div class="video"><!-- TODO: replace this block with the demo video (YouTube iframe) -->Demo video coming soon</div>
+    </section>
+
+    <section id="get">
+      <p class="kicker">Get Guido</p>
+      <h2>Free on Android and Chrome.</h2>
+      <div class="get">
+        <div class="getc"><h3>Android</h3><p>Gemini Nano runs on supported phones; other phones use cloud help.</p><a class="btn primary" href="#"><!-- TODO: APK / Play Store link -->Download (coming soon)</a></div>
+        <div class="getc"><h3>Chrome</h3><p>Click the Guido icon or press Alt+G on any website. Windows, Mac and Chromebook.</p><a class="btn" href="#"><!-- TODO: Chrome Web Store / zip link -->Add to Chrome (coming soon)</a></div>
+        <div class="getc"><h3>Guido Family</h3><p>For the family member. Opens in any browser, on a phone or a computer.</p><a class="btn" href="#"><!-- TODO: dashboard URL -->Open dashboard (coming soon)</a></div>
+      </div>
+    </section>
+
+    <section>
+      <p class="kicker">Who made it</p>
+      <h2>Made by a small team that kept getting calls from home.</h2>
+      <p class="intro">Guido grew out of Waylo, our earlier prototype. We rebuilt it on Firebase AI Logic so it runs on the device first, and added Hindi and Punjabi, scam checks, the Chrome version and Guido Family.</p>
+      <div class="team">
+        <div class="person"><b>Shambhvi Sharma</b><span>Guido · Android, Chrome, Family</span></div>
+        <div class="person"><b>Yash</b><span>Waylo · Android and macOS foundations</span></div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Guido · free and open source (Apache-2.0)</span>
+      <span>Built with Firebase AI Logic hybrid inference, App Check and Firestore · <a href="#"><!-- TODO: GitHub repo URL -->Source code</a></span>
+    </footer>
   </div>
 </body>
 </html>
