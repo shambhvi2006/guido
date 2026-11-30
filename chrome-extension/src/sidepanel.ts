@@ -12,7 +12,7 @@
 import type { FromContent, PageElement, ToContent } from "./messages";
 import { type Lang, UI, pickKey, planKey, type PlanStep } from "./prompts";
 import { findElement } from "./matcher";
-import { textCheck, webCheck, type Verdict } from "./safety";
+import { textCheck, webCheck, safetyPrompt, parseVerdict, type Verdict } from "./safety";
 import * as waylo from "./waylo";
 import * as brain from "./brain";
 import { localNextStep, searchQuery } from "./localguide";
@@ -566,9 +566,20 @@ $("safe").addEventListener("click", async () => {
     showVerdict({ risk: "danger", reason, todo: t("dangerDo") });
     return;
   }
-  // Everything is checked on this computer: the page never leaves it for this.
-  if (local) { showVerdict({ risk: "careful", reason: t("carefulLocal"), todo: "" }); return; }
-  showVerdict({ risk: "safe", reason: t("noSigns"), todo: t("safeTodo") });
+  // Second opinion from Gemini Nano, ON THIS COMPUTER ONLY (Firebase AI Logic,
+  // ONLY_ON_DEVICE): the page text never goes to the cloud. It may raise the
+  // warning to red, never lower what the local rules found.
+  const careful: Verdict | null = local ? { risk: "careful", reason: t("carefulLocal"), todo: "" } : null;
+  cardThinking();
+  safeCard.textContent = t("checkingPrivately");
+  const text = await brain.checkPrivately(safetyPrompt(facts, lang()));
+  const ai = text ? parseVerdict(text) : null;
+  if (ai) showBadge("on_device");
+  console.info(`GUIDO_SAFE local=${local?.level ?? "none"} onDevice=${ai?.risk ?? "unavailable"}`);
+  if (ai?.risk === "danger") { showVerdict({ ...ai, todo: ai.todo || t("dangerDo") }); return; }
+  if (careful) { showVerdict(careful); return; }
+  if (ai?.risk === "careful") { showVerdict(ai); return; }
+  showVerdict({ risk: "safe", reason: `${t("noSigns")}${ai ? " " + t("checkedOnDevice") : ""}`, todo: t("safeTodo") });
 });
 
 // ── Explain this page (the Android app's "Read this to me", for the web) ──

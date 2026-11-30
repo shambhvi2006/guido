@@ -314,6 +314,8 @@ export const UI: Record<Lang, Record<string, string>> = {
     "serverBad": "Can't reach the Waylo server right now. Simple guidance still works.",
     "busy": "Waylo's cloud is busy right now. Please try again in a moment.",
     "pressEnter": "Now press Enter on your keyboard.",
+    "checkingPrivately": "🔒 Checking this page privately, on this computer…",
+    "checkedOnDevice": "(Checked by AI on this computer; nothing was sent anywhere.)",
   },
   // MACHINE-TRANSLATED — please have a native speaker check.
   "hi-IN": {
@@ -393,6 +395,8 @@ export const UI: Record<Lang, Record<string, string>> = {
     "serverBad": "अभी Waylo सर्वर तक नहीं पहुँच पा रहे। आसान मदद फिर भी चलेगी।",
     "busy": "Waylo का क्लाउड अभी व्यस्त है। थोड़ी देर में फिर कोशिश करें।",
     "pressEnter": "अब कीबोर्ड पर Enter दबाएँ।",
+    "checkingPrivately": "🔒 इस पेज को इसी कंप्यूटर पर, निजी तौर पर जाँच रहे हैं…",
+    "checkedOnDevice": "(इसी कंप्यूटर पर AI ने जाँचा; कुछ भी कहीं नहीं भेजा गया।)",
   },
   // MACHINE-TRANSLATED — please have a native speaker check.
   "pa-IN": {
@@ -472,5 +476,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     "serverBad": "ਹੁਣੇ Waylo ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਸੌਖੀ ਮਦਦ ਫਿਰ ਵੀ ਚੱਲੇਗੀ।",
     "busy": "Waylo ਦਾ ਕਲਾਊਡ ਹੁਣੇ ਰੁੱਝਿਆ ਹੈ। ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
     "pressEnter": "ਹੁਣ ਕੀਬੋਰਡ ਉੱਤੇ Enter ਦਬਾਓ।",
+    "checkingPrivately": "🔒 ਇਸ ਪੰਨੇ ਨੂੰ ਇਸੇ ਕੰਪਿਊਟਰ ਉੱਤੇ, ਨਿੱਜੀ ਤੌਰ ਤੇ ਜਾਂਚ ਰਹੇ ਹਾਂ…",
+    "checkedOnDevice": "(ਇਸੇ ਕੰਪਿਊਟਰ ਉੱਤੇ AI ਨੇ ਜਾਂਚਿਆ; ਕੁਝ ਵੀ ਕਿਤੇ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ।)",
   },
 };

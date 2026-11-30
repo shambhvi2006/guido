@@ -16,6 +16,8 @@ import { type Lang, type PlanStep, planPrompt, parsePlan, planContext } from "./
 
 const TIMEOUT_MS = 45_000;
 let model: GenerativeModel | null = null;
+let privateModel: GenerativeModel | null = null; // ONLY_ON_DEVICE: for page text that must not leave the computer
+let aiInstance: ReturnType<typeof getAI> | null = null;
 let deviceStarted = false;
 
 export function configured(): boolean {
@@ -38,6 +40,7 @@ function init(): GenerativeModel {
     console.error("WAYLO_FIREBASE App Check init failed", e);
   }
   const ai = getAI(app, { backend: new GoogleAIBackend() });
+  aiInstance = ai;
   model = getGenerativeModel(ai, { mode: InferenceMode.PREFER_ON_DEVICE, inCloudParams: { model: cloudModel } });
   return model;
 }
@@ -79,4 +82,28 @@ export async function plan(task: string, title: string, url: string, els: PageEl
 export async function ask(question: string): Promise<string> {
   const { text } = await generate(`${question}\nAnswer in plain words for an elderly first-time computer user. Keep it short.`, "ask");
   return text.trim();
+}
+
+/**
+ * Private scam check: the page's text is sensitive, so this runs ONLY on the
+ * device (Gemini Nano via Firebase AI Logic, InferenceMode.ONLY_ON_DEVICE) and is
+ * never sent to the cloud. Returns null when Nano isn't available here; the
+ * caller then relies on the local rules alone.
+ */
+export async function checkPrivately(prompt: string): Promise<string | null> {
+  if (!configured()) return null;
+  init();
+  privateModel ??= getGenerativeModel(aiInstance!, { mode: InferenceMode.ONLY_ON_DEVICE });
+  const t0 = performance.now();
+  try {
+    const res = await Promise.race([
+      privateModel.generateContent(prompt),
+      new Promise<never>((_, rej) => setTimeout(() => rej(new Error("on-device check timed out")), TIMEOUT_MS)),
+    ]);
+    console.info(`WAYLO_FIREBASE fn=safety source=on_device latencyMs=${Math.round(performance.now() - t0)}`);
+    return res.response.text();
+  } catch (e) {
+    console.info("WAYLO_FIREBASE fn=safety on-device model not available; local rules only", e);
+    return null;
+  }
 }

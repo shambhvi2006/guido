@@ -68,3 +68,9 @@ export async function health(): Promise<boolean> {
   }
   return waylo.health();
 }
+
+/** Scam check on Gemini Nano only (never the cloud). Null when not available or the Waylo brain is chosen. */
+export async function checkPrivately(prompt: string): Promise<string | null> {
+  if ((await current()) !== "firebase") return null;
+  try { return await (await firebase()).checkPrivately(prompt); } catch (e) { console.warn("WAYLO_FIREBASE private check failed", e); return null; }
+}
