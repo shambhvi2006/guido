@@ -20,10 +20,31 @@ export function elementList(els: PageElement[]): string {
     .join("\n");
 }
 
+/**
+ * Short facts about big web apps the model can't see from the element list.
+ * (Google Sheets draws its cells on a canvas, so cells never appear in the list.)
+ */
+export function siteHints(url: string): string {
+  let host = "", path = "";
+  try { const u = new URL(url); host = u.hostname; path = u.pathname; } catch { /* */ }
+  if (host === "docs.google.com" && path.startsWith("/spreadsheets")) {
+    return `This is Google Sheets. Spreadsheet cells are NOT in the list. To select cells, type the range (for example A1:B13) into the "Name box" text box, then press Enter (a "type" step, then a step with target "" and the instruction "Press Enter").
+To add a chart: click "Insert" in the menu bar, then "Chart". The Chart editor opens on the right; its "Chart type" box lets you pick a chart such as "Pie chart" or "Column chart".`;
+  }
+  if (host === "docs.google.com" && path.startsWith("/document")) {
+    return `This is Google Docs. The page text is not in the list. Menus are in the menu bar ("Insert", "Format"…); toolbar buttons have names like "Bold", "Font size", "Insert link".`;
+  }
+  if (host === "aistudio.google.com") {
+    return `This is Google AI Studio. API keys are under "Get API key" (a link or button in the left menu or at the top). On the API keys page, the button is "Create API key".`;
+  }
+  return "";
+}
+
 export function nextStepPrompt(task: string, title: string, url: string, els: PageElement[], done: string[], lang: Lang): string {
   return `You guide an elderly first-time computer user through ONE task on a web page, one small step at a time.
 Task: "${task}"
 Page: "${title}" (${url})
+${siteHints(url)}
 Steps already done: ${done.length ? done.map((d, i) => `${i + 1}) ${d}`).join("; ") : "none"}
 
 Numbered elements visible now ("text box, empty" / "text box, filled" tells you if something is typed in it):
@@ -110,13 +131,14 @@ export function planPrompt(task: string, title: string, url: string, els: PageEl
   return `You guide an elderly first-time computer user through a task on a website, one small step at a time.
 Task: "${task}"
 ${previous ? `They just finished this task on the same site: "${previous}". The new task may follow on from it.\n` : ""}Page now: "${title}" (${url})
+${siteHints(url)}
 Elements visible now ("text box, empty/filled" tells you if something is typed in it):
 ${elementList(els)}
 
 Write the full list of steps from this page to the end of the task (at most 8).
 For each step:
 - "instruction": one short friendly sentence, under 14 words. ${languageRule(lang)}
-- "target": the label of the thing to click or type into, copied EXACTLY as it appears in the list above. For steps on later pages, use the label it will most likely have.
+- "target": the label of the thing to click or type into, copied EXACTLY as it appears in the list above. For steps on later pages, use the label it will most likely have. Use "" ONLY for a step with nothing to click, such as "Press Enter".
 - "controlKind": button, link, field, tab, checkbox, slider or other.
 - "action": "type" when the user must type, then "text" = the words to type; otherwise "click" and "text" = "".
 If the task is too unclear to plan (for example "send it" with no idea what or to whom), return no steps and ask ONE short question in "clarify" (in the same language).
@@ -141,7 +163,8 @@ export function parsePlan(text: string): Plan | null {
         action: x.action === "type" ? "type" : "click",
         text: typeof x.text === "string" ? x.text.slice(0, 80) : "",
       }))
-      .filter((x: PlanStep) => x.instruction && x.target)
+      // A step with no target is allowed only when there's nothing to click ("Press Enter", "Wait…").
+      .filter((x: PlanStep) => x.instruction && (x.target || /\b(press|enter|return|wait|हिट|दबा|ਦਬਾ)\b|दबाएँ|ਦਬਾਓ/i.test(x.instruction)))
       .slice(0, 8);
     if (!steps.length && !clarify) return null;
     return { clarify: steps.length ? "" : clarify, steps };

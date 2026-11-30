@@ -57,3 +57,21 @@ test("no Which one? when the options don't look alike", () => {
 test("Which one? kept for two identical 'Read more' links", () => {
   assert.deepEqual(lookAlikeChoices({ number: 3, choices: [3, 4], instruction: "Open the article" }, wiki), [3, 4]);
 });
+
+test("parsePlan keeps a 'Press Enter' step with no target, drops other target-less steps", async () => {
+  const { parsePlan } = await import("../src/prompts");
+  const p = parsePlan(JSON.stringify({ clarify: "", steps: [
+    { instruction: "Type A1:B13 in the Name box.", target: "Name box", controlKind: "field", action: "type", text: "A1:B13" },
+    { instruction: "Press Enter.", target: "", controlKind: "other", action: "click", text: "" },
+    { instruction: "Click somewhere.", target: "", controlKind: "other", action: "click", text: "" },
+    { instruction: "Click Insert.", target: "Insert", controlKind: "button", action: "click", text: "" },
+  ] }));
+  assert.deepEqual(p?.steps.map((s) => s.target), ["Name box", "", "Insert"]);
+});
+
+test("site hints: Sheets explains the Name box, AI Studio the API key page", async () => {
+  const { siteHints } = await import("../src/prompts");
+  assert.match(siteHints("https://docs.google.com/spreadsheets/d/abc/edit"), /Name box/);
+  assert.match(siteHints("https://aistudio.google.com/app/apikey"), /Create API key/);
+  assert.equal(siteHints("https://example.com/"), "");
+});

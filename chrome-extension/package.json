@@ -8,7 +8,7 @@
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "esbuild test/*.test.ts --bundle --platform=node --outdir=.test --out-extension:.js=.mjs --format=esm --external:firebase --log-level=warning && node --test .test/*.mjs",
-    "e2e": "npm run build && PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/guido-e2e playwright-core install chromium && PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/guido-e2e node e2e/run.mjs"
+    "e2e": "GUIDO_FIREBASE_CONFIG=e2e/firebase-config.fake.ts npm run build && node e2e/run.mjs"
   },
   "dependencies": {
     "firebase": "13.2.0"

@@ -43,7 +43,9 @@ let model: GenerativeModel | null = null;
 let deviceModelStarted = false;
 
 // ── State of the running task (saved per tab so it survives navigation) ──
-interface Run { task: string; done: string[]; running: boolean; plan: PlanStep[] | null; index: number; learned: boolean; fallback: boolean }
+interface Run { task: string; done: string[]; running: boolean; plan: PlanStep[] | null; index: number; learned: boolean; fallback: boolean; navAdvance?: boolean }
+/** Showing an instruction-only step: Enter or the next page load completes it. */
+let navAdvance = false;
 let running = false;
 // Waylo-style plan: one AI call plans every step; each step is then found on
 // the page locally (matcher.ts). The AI is asked again only when a step can't
@@ -70,7 +72,7 @@ let busy = false;
 const runKey = () => `run:${tabId}`;
 async function saveRun() {
   if (tabId == null) return;
-  if (running) await chrome.storage.session.set({ [runKey()]: { task, done, running, plan, index, learned, fallback: usedFallback } satisfies Run });
+  if (running) await chrome.storage.session.set({ [runKey()]: { task, done, running, plan, index, learned, fallback: usedFallback, navAdvance } satisfies Run });
   else await chrome.storage.session.remove(runKey());
 }
 
@@ -306,14 +308,24 @@ async function nextStep() {
     // 2) Find the step on the page locally. Look a couple of steps ahead in
     //    case the user already did one (or a page skipped it).
     let match = null as ReturnType<typeof findElement>;
+    let keyStep = false; // a step with nothing to click ("Press Enter")
     for (let k = index; plan.length && k < Math.min(index + 3, plan.length); k++) {
+      if (!plan[k].target.trim()) { if (k === index) { keyStep = true; break; } continue; }
       const m = findElement(plan[k].target, scan.elements, plan[k].controlKind);
       if (m) { match = m; if (k !== index) console.info(`GUIDO_PLAN skipped ahead ${index + 1} → ${k + 1}`); index = k; break; }
     }
     setStepLabel();
     armStuckTimer();
 
-    if (match && plan) {
+    if (keyStep && plan) {
+      // Nothing to point at: say it and wait for Enter (or a page load / "I did it").
+      lastInstruction = plan[index].instruction;
+      typeChip.hidden = true;
+      navAdvance = true;
+      await toContent({ type: "waitEnter" });
+      say(lastInstruction);
+      console.info(`GUIDO_MATCH step ${index + 1} is instruction-only: "${lastInstruction}"`);
+    } else if (match && plan) {
       const step = plan[index];
       lastInstruction = step.instruction;
       const typeText = step.action === "type" ? step.text : "";
@@ -436,7 +448,16 @@ function finish(success: boolean, message?: string) {
 }
 
 /** "I did it": for clicks the page didn't report (menus, custom widgets). */
+/** The page changed while an instruction-only step was showing: that step is done. */
+function advanceAfterNavigation() {
+  if (!navAdvance) return;
+  navAdvance = false;
+  done.push(lastInstruction || plan?.[index]?.instruction || "page changed");
+  if (plan && index < plan.length) index++;
+}
+
 function markDone() {
+  navAdvance = false;
   if (!running) return;
   clearTimeout(stuckTimer);
   void toContent({ type: "clear" });
@@ -661,6 +682,7 @@ chrome.runtime.onMessage.addListener((msg: FromContent, sender) => {
     });
   }
   pendingPick = null;
+  navAdvance = false;
   done.push(lastInstruction || label);
   index++;
   void saveRun(); // before the page navigates away and takes this widget with it
@@ -671,7 +693,7 @@ chrome.runtime.onMessage.addListener((msg: FromContent, sender) => {
 // (The widget is reloaded with the page and resumes from saved state instead.)
 if (!WIDGET) {
   chrome.tabs.onUpdated.addListener((id, info) => {
-    if (running && id === tabId && info.status === "complete") scheduleNext(800);
+    if (running && id === tabId && info.status === "complete") { advanceAfterNavigation(); scheduleNext(800); }
   });
   chrome.tabs.onActivated.addListener(({ tabId: id }) => { if (!running) { tabId = id; pageHost = ""; void renderChips(); } });
 }
@@ -692,6 +714,8 @@ void (async () => {
     if (saved?.running) {
       task = saved.task; done = saved.done; running = true;
       plan = saved.plan ?? null; index = saved.index ?? 0; learned = !!saved.learned; usedFallback = !!saved.fallback;
+      navAdvance = !!saved.navAdvance;
+      advanceAfterNavigation(); // the page we were waiting for has loaded
       showGuide(true);
       setStepLabel();
       $("taskName").textContent = task;

@@ -4,7 +4,8 @@
 // form helper (password field skipped); minimise to bubble.
 // Screenshots go to e2e/shots/. Run:  npm run e2e   (see README).
 import { chromium } from "playwright-core";
-import { cpSync, rmSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { cpSync, rmSync, mkdirSync, mkdtempSync } from "node:fs";
+import { spawn } from "node:child_process"; import os from "node:os";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const here = path.dirname(new URL(import.meta.url).pathname);
 const dir = path.join(here, "site");
@@ -13,20 +14,25 @@ const server = http.createServer((req, res) => {
   const f = path.join(dir, (req.url.split("?")[0] === "/" ? "/index.html" : req.url.split("?")[0]));
   fs.readFile(f, (e, d) => { res.writeHead(e ? 404 : 200, { "content-type": "text/html; charset=utf-8" }); res.end(e ? "nf" : d); });
 }).listen(8765);
-// Copy dist/ and relax minimum_chrome_version for the bundled test Chromium.
+// Load dist/ into the installed Google Chrome (throwaway profile, headless) via
+// CDP Extensions.loadUnpacked — branded Chrome ignores --load-extension, and
+// this avoids downloading Chrome for Testing. Set CHROME_PATH to override.
 const ext = path.join(here, ".ext");
 rmSync(ext, { recursive: true, force: true });
 cpSync(path.join(here, "..", "dist"), ext, { recursive: true });
-const mf = JSON.parse(readFileSync(path.join(ext, "manifest.json"), "utf8"));
-mf.minimum_chrome_version = "130";
-writeFileSync(path.join(ext, "manifest.json"), JSON.stringify(mf));
-const ctx = await chromium.launchPersistentContext("", {
-  headless: false, // extensions need the full browser; on macOS this opens a window briefly
-  args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--headless=new", "--window-size=1280,900"],
-  // Real window size, no viewport emulation: with emulation, Chrome routes
-  // mouse clicks into cross-origin frames (the Guido card) wrongly.
-  viewport: null,
-});
+const profile = mkdtempSync(path.join(os.tmpdir(), "guido-e2e-"));
+const chromeProc = spawn(process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", [`--user-data-dir=${profile}`,
+  "--remote-debugging-port=9340", "--enable-unsafe-extension-debugging", "--headless=new", "--no-first-run", "--no-default-browser-check", "--window-size=1280,900", "about:blank"], { stdio: "ignore" });
+// Never leave a headless Chrome behind (a stale one on this port breaks the next run).
+const killChrome = () => { try { chromeProc.kill(); } catch { /* */ } };
+process.on("exit", killChrome);
+process.on("uncaughtException", (e) => { console.error(e); killChrome(); process.exit(1); });
+process.on("unhandledRejection", (e) => { console.error(e); killChrome(); process.exit(1); });
+let browser;
+for (let i = 0; i < 40 && !browser; i++) { await new Promise((r) => setTimeout(r, 250)); browser = await chromium.connectOverCDP("http://127.0.0.1:9340").catch(() => undefined); }
+if (!browser) throw new Error("Chrome didn't start");
+const { id: extId } = await (await browser.newBrowserCDPSession()).send("Extensions.loadUnpacked", { path: ext });
+const ctx = browser.contexts()[0];
 const logs = [];
 let aiCalls = 0;
 await ctx.route(/googleapis\.com/, async (route) => {
@@ -39,6 +45,11 @@ await ctx.route(/googleapis\.com/, async (route) => {
     if (body.includes("protect an elderly person")) text = '{"risk":"safe","reason":"This looks like a normal page.","do":""}';
     else if (body.includes("Explain this web page")) text = "This is Mini Wiki, a small encyclopedia. You can search for articles here.";
     else if (body.includes("Write the full list of steps") && body.includes('Task: \\"send it\\"')) text = '{"clarify":"What do you want to send, and to whom?","steps":[]}';
+    else if (body.includes("Write the full list of steps") && body.includes('Task: \\"search japan\\"')) text = JSON.stringify({ clarify: "", steps: [
+      { instruction: "Type Japan in the search box.", target: "Search Mini Wiki", controlKind: "field", action: "type", text: "Japan" },
+      { instruction: "Press Enter.", target: "", controlKind: "other", action: "click", text: "" },
+      { instruction: "Click India in the results.", target: "India", controlKind: "link", action: "click", text: "" },
+    ] });
     else if (body.includes("Write the full list of steps")) text = JSON.stringify({ clarify: "", steps: [
       { instruction: "Type India in the search box.", target: "Search Mini Wiki", controlKind: "field", action: "type", text: "India" },
       { instruction: "Click the Search button.", target: "Search", controlKind: "button", action: "click", text: "" },
@@ -49,8 +60,8 @@ await ctx.route(/googleapis\.com/, async (route) => {
   }
   return route.fulfill({ json: {} });
 });
-let [sw] = ctx.serviceWorkers();
-if (!sw) sw = await ctx.waitForEvent("serviceworker");
+let sw = ctx.serviceWorkers().find((w) => w.url().includes(extId));
+while (!sw) { await ctx.waitForEvent("serviceworker"); sw = ctx.serviceWorkers().find((w) => w.url().includes(extId)); }
 const page = await ctx.newPage();
 page.on("console", (m) => logs.push(`[page] ${m.type()} ${m.text()}`));
 page.on("pageerror", (e) => logs.push(`[page] ERROR ${e.message}`));
@@ -110,6 +121,22 @@ await f.fill("#task", "send it");
 await f.click("#go");
 await page.waitForTimeout(1200);
 console.log("clarify question:", await f.textContent("#hello"), "| placeholder:", await f.getAttribute("#task", "placeholder"));
+// "Press Enter" step (nothing to click): completes on Enter / the page load
+await page.goto("http://localhost:8765/");
+await page.waitForTimeout(1500);
+f = frame();
+await f.fill("#task", "search japan");
+await f.click("#go");
+await page.waitForTimeout(1500);
+await page.type("input[name=q]", "Japan", { delay: 50 });
+await page.waitForTimeout(2400);
+console.log("enter step:", await frame()?.textContent("#stepChip"), "|", await instr());
+await page.press("input[name=q]", "Enter");
+await page.waitForURL(/results/);
+await page.waitForTimeout(2600);
+console.log("after Enter:", await frame()?.textContent("#stepChip"), "|", await instr());
+await frame()?.click("#stop");
+await page.waitForTimeout(300);
 // Explain page + safety on scam page
 await page.goto("http://localhost:8765/scam.html");
 await page.waitForTimeout(1500);
@@ -149,4 +176,4 @@ if (f) {
 }
 console.log("AI calls:", aiCalls);
 console.log(logs.filter((l) => /ERROR|error|GUIDO/.test(l)).slice(0, 30).join("\n"));
-await ctx.close(); server.close();
+await browser.close().catch(() => {}); chromeProc.kill(); await new Promise((r) => chromeProc.once("exit", r)); rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); server.close();

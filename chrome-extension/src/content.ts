@@ -16,7 +16,7 @@ const SELECTOR = [
   "[role=slider]", "[role=switch]", "[role=option]", "[role=combobox]",
   "[contenteditable=true]",
 ].join(",");
-const MAX_ELEMENTS = 80;
+const MAX_ELEMENTS = 120;
 
 let numbered: Element[] = []; // index n-1 → element, from the last scan
 /** What the current step is waiting for. */
@@ -77,12 +77,30 @@ function openModal(): Element | null {
   return null;
 }
 
+/**
+ * Open popups (menus, dropdown lists, pickers). Web apps like Google Sheets and
+ * Docs render them at the END of the page, so with a size cap their items would
+ * be cut off — exactly when the user needs them. They go first.
+ */
+function openPopups(root: ParentNode): Element[] {
+  return Array.from(root.querySelectorAll("[role=menu], [role=listbox], [role=tree], .goog-menu"))
+    .filter((m) => !m.closest("#guido-widget-host") && m.getAttribute("role") !== "menubar" && isVisible(m));
+}
+
 function scan(): PageElement[] {
   const root = openModal() ?? document;
   const all = Array.from(root.querySelectorAll(SELECTOR)).filter(isVisible);
   // Drop elements nested inside another candidate with the same label (e.g. <a><span role=button>).
-  const kept = all.filter((el) => !all.some((o) => o !== el && o.contains(el) && labelOf(o) === labelOf(el)));
-  numbered = kept.slice(0, MAX_ELEMENTS);
+  // Labels computed once (innerText is costly on big apps like Sheets).
+  const label = new Map(all.map((el) => [el, labelOf(el)] as const));
+  const kept = all.filter((el) => {
+    for (let p = el.parentElement; p; p = p.parentElement) if (label.has(p) && label.get(p) === label.get(el)) return false;
+    return true;
+  });
+  const popups = openPopups(root);
+  const inPopup = (el: Element) => popups.some((p) => p.contains(el));
+  const ordered = popups.length ? [...kept.filter(inPopup), ...kept.filter((el) => !inPopup(el))] : kept;
+  numbered = ordered.slice(0, MAX_ELEMENTS);
   return numbered.map((el, i) => {
     const r = el.getBoundingClientRect();
     return {
@@ -200,6 +218,15 @@ addEventListener("keydown", (e) => {
   const el = hit(e.target);
   if (el) report(el);
 }, true);
+// Instruction-only step ("Press Enter"): any Enter on the page completes it.
+let waitingEnter = false;
+addEventListener("keydown", (e) => {
+  if (!isCurrent() || !waitingEnter || e.key !== "Enter") return;
+  waitingEnter = false;
+  console.info("GUIDO_PAGE step done (Enter)");
+  setTimeout(() => chrome.runtime.sendMessage({ type: "clicked", n: 0 } satisfies FromContent).catch(() => {}), 150);
+}, true);
+
 addEventListener("change", (e) => {
   if (!isCurrent() || !watching) return;
   const el = hit(e.target);
@@ -407,7 +434,8 @@ chrome.runtime.onMessage.addListener((msg: ToContent, _sender, sendResponse) => 
       else if (msg.action === "resize" && msg.height) widget.resize(msg.height);
       sendResponse({ ok: true, state: widget.widgetState() });
       break;
-    case "clear": clear(); sendResponse({ ok: true }); break;
+    case "clear": clear(); waitingEnter = false; sendResponse({ ok: true }); break;
+    case "waitEnter": clear(); waitingEnter = true; sendResponse({ ok: true }); break;
     case "pageFacts": {
       const fieldLabels = scanFields().map((f) => [f.label, f.placeholder].filter(Boolean).join(" ")).filter(Boolean);
       const res: FromContent = { type: "pageFactsResult", url: location.href, title: document.title, text: visibleText(), fieldLabels };

@@ -24,6 +24,7 @@ export type ToContent =
   | { type: "celebrate"; text: string }
   | { type: "warn"; text: string }
   | { type: "widget"; action: "toggle" | "open" | "close" | "minimize" | "resize"; height?: number }
+  | { type: "waitEnter" }
   | { type: "clear" };
 
 export type FromContent =

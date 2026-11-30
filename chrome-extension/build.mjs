@@ -3,7 +3,8 @@
 import { build } from "esbuild";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 
-const REAL = "src/firebase-config.ts";
+// GUIDO_FIREBASE_CONFIG lets tests build with a fake config (e2e/firebase-config.fake.ts).
+const REAL = process.env.GUIDO_FIREBASE_CONFIG || "src/firebase-config.ts";
 const EXAMPLE = "src/firebase-config.example.ts";
 const shout = (lines) => {
   const bar = "!".repeat(72);
