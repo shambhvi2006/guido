@@ -8,3 +8,5 @@ e2e/rec/
 e2e/.ext-live/
 src/firebase-config.ts
 *.zip
+e2e/rec-demo/
+e2e/.ext-demo/
