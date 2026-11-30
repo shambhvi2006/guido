@@ -20,7 +20,7 @@ for (const w of ctx.serviceWorkers()) { const n = await w.evaluate(() => chrome?
 await sw.evaluate(async () => { await chrome.storage.local.remove(["plans", "picks", "recent"]); await chrome.storage.session.clear(); await chrome.storage.local.set({ sound: false, brain: "firebase", lang: "en-IN" }); });
 
 // ── frames ────────────────────────────────────────────────────────────────
-const frames = []; const fast = []; let cdp = null; let page = null;
+const frames = []; const fast = []; const marks = {}; let cdp = null; let page = null;
 const now = () => frames.at(-1)?.t ?? 0;
 async function cast(p) {
   if (cdp) { await cdp.send("Page.stopScreencast").catch(() => {}); await cdp.detach().catch(() => {}); }
@@ -61,7 +61,7 @@ async function overlay() {
   }, [cx, cy, caption]).catch(() => {});
 }
 const say = async (text) => { caption = text; await overlay(); };
-async function moveTo(x, y, steps = 24) {
+async function moveTo(x, y, steps = 14) {
   const sx = cx, sy = cy;
   for (let i = 1; i <= steps; i++) {
     const t = i / steps, e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
@@ -70,7 +70,7 @@ async function moveTo(x, y, steps = 24) {
   }
 }
 async function clickAt(x, y) {
-  await moveTo(x, y); await wait(250);
+  await moveTo(x, y); await wait(120);
   await page.evaluate(([x, y]) => { const r = document.createElement("div"); Object.assign(r.style, { position: "fixed", left: x - 18 + "px", top: y - 18 + "px", width: "36px", height: "36px", borderRadius: "50%", border: "3px solid #ff5a36", zIndex: 2147483645, pointerEvents: "none", transition: "all .45s" }); document.documentElement.appendChild(r); requestAnimationFrame(() => { r.style.transform = "scale(1.8)"; r.style.opacity = "0"; }); setTimeout(() => r.remove(), 600); }, [x, y]).catch(() => {});
   await page.mouse.click(x, y); await wait(300);
 }
@@ -90,7 +90,7 @@ async function ask(task) {
   // A run left over from an earlier test is showing: stop it to get the task box back.
   if (await card().locator("#stop").isVisible().catch(() => false)) { await card().locator("#stop").click(); await wait(700); }
   await clickCard("#task");
-  await card().locator("#task").pressSequentially(task, { delay: 65 });
+  await card().locator("#task").pressSequentially(task, { delay: 32 });
   await wait(400); await clickCard("#go");
 }
 const read = () => card()?.evaluate(() => ({
@@ -111,60 +111,70 @@ async function follow(cap, stopAt) {
       if (!thinking && s.text !== last) break;
     }
     if (now() - t0 > 2.5) fast.push([t0 + 0.8, now() - 0.3]); // long AI wait → sped up in the edit
-    await wait(700); await overlay();
+    await wait(450); await overlay();
     const r = await ring();
     const c = cap(step, s.text); if (c) await say(c);
     if (/anything else/i.test(s.text) || !s.guiding || s.text === last) return s.text;
     last = s.text;
-    await wait(2200); // let the viewer see the dot + bubble
+    await wait(1100); // let the viewer see the dot + bubble
     if (stopAt && stopAt.test(s.text)) { await wait(1500); return "stopped"; }
-    if (r) { await clickAt(r.x, r.y); if (s.type) { await wait(300); await page.keyboard.type(s.type, { delay: 90 }); } }
+    if (r) { await clickAt(r.x, r.y); if (s.type) { await wait(300); await page.keyboard.type(s.type, { delay: 45 }); } }
     else if (/press (the )?(return|enter)/i.test(s.text)) await page.keyboard.press("Enter");
-    await wait(1200);
+    await wait(650);
   }
 }
 
 // ── Scene 1: Google Sheets pie chart ──────────────────────────────────────
 const sheet = ctx.pages().filter((p) => p.url().includes(SHEET)).pop();
-await cast(sheet); await wait(600);
-await say("Meet Waylo: step-by-step help on any website");
-await moveTo(900, 450); await wait(2400);
-await say("Grandpa wants a chart of his monthly expenses in Google Sheets");
-await moveTo(1250, 820); await openCard(); await wait(600);
+await cast(sheet); await wait(300);
+await say("Grandpa wants a chart of his expenses in Google Sheets");
+await moveTo(1250, 820); await openCard(); await wait(200);
 await ask("make a pie chart of my expenses");
-await say("Big app, 100+ buttons → Gemini in the cloud (Firebase AI Logic)");
-await follow((i, text) => i === 1 ? "A red dot lands on the exact menu to click" : /anything else/i.test(text) ? "Done: a pie chart, without a phone call to the grandkids 🎉" : null);
-await wait(3200);
+await say("Big app, 100+ buttons → Gemini in the cloud via Firebase AI Logic");
+await follow((i, text) => i === 1 ? "A red dot lands on the exact thing to click" : /anything else/i.test(text) ? "Done: a pie chart, no phone call to the grandkids 🎉" : null);
+await wait(1800);
 
 // ── Scene 2: AI Studio ────────────────────────────────────────────────────
-const studio = ctx.pages().find((p) => p.url().includes("aistudio.google.com")) ?? await ctx.newPage();
+const studio = await ctx.newPage();
 await studio.goto("https://aistudio.google.com/prompts/new_chat", { waitUntil: "domcontentloaded" }).catch(() => {});
-await cast(studio); await wait(2500); await overlay();
-await say("It works on any site: here, getting a Gemini API key in AI Studio");
-await openCard(); await wait(500);
+await cast(studio); await wait(2200); await overlay();
+await say("Any website: getting a Gemini API key in AI Studio");
+await openCard(); await wait(200);
 await ask("get a Gemini API key");
-await follow((i) => i === 1 ? "Step by step: “Get API key” first…" : i === 2 ? "…then “Create API key” (we stop here: no real key is made)" : null, /create/i);
-await wait(1500);
+await follow((i) => i === 1 ? "“Get API key”…" : i === 2 ? "…then “Create API key” (we stop here)" : null, /create/i);
+await wait(600);
 
 // ── Scene 3: private scam check on Gemini Nano ────────────────────────────
 const scam = await ctx.newPage();
 await scam.goto("http://localhost:8765/power-bill.html", { waitUntil: "domcontentloaded" });
-await cast(scam); await wait(1500); await overlay();
-await say("A message says the electricity will be cut tonight… (a demo scam page)");
-await wait(2600);
-await openCard(); await wait(500);
+await cast(scam); await wait(900); await overlay();
+await say("“Your electricity will be cut tonight”… (a demo scam page)");
+await wait(1500);
+await openCard(); await wait(200);
 await say("“Is this page safe?” runs on Gemini Nano, on this computer only");
-const t0 = now();
+let t0 = now();
 await clickCard("#safe");
 for (let i = 0; i < 160; i++) { await wait(250); const c = await card().getAttribute("#safeCard", "class").catch(() => ""); if (/safe|careful|danger/.test(c || "")) break; }
 if (now() - t0 > 2.5) fast.push([t0 + 0.8, now() - 0.3]);
-await wait(600);
-await say("Red warning from on-device AI: nothing was sent to the cloud");
-await wait(4200);
-await say("");
 await wait(400);
+await say("Scam caught on-device: nothing was sent to the cloud");
+await wait(2600);
+
+// ── Scene 4: an everyday task planned ON-DEVICE (shown beside the Firebase explainer) ──
+const ddg = await ctx.newPage();
+await ddg.goto("https://duckduckgo.com/", { waitUntil: "domcontentloaded" }).catch(() => {});
+await cast(ddg); await wait(1500); await overlay();
+marks.ondevice_start = now();
+await say("Small page → planned by Gemini Nano on-device");
+await openCard(); await wait(200);
+await ask("search for diabetes friendly breakfast ideas");
+await follow((i, text) => /anything else/i.test(text) ? "Done, planned entirely on this computer" : null);
+await wait(1500);
+marks.ondevice_end = now();
+await say("");
+await wait(300);
 await cdp.send("Page.stopScreencast").catch(() => {});
-writeFileSync(path.join(out, "timings.json"), JSON.stringify({ frames, fast }));
+writeFileSync(path.join(out, "timings.json"), JSON.stringify({ frames, fast, marks }));
 console.log(`frames ${frames.length}, seconds ${(frames.at(-1).t - frames[0].t).toFixed(1)}, fast ranges ${fast.length}`);
-await scam.close().catch(() => {});
+await scam.close().catch(() => {}); await ddg.close().catch(() => {});
 await b.close().catch(() => {});
