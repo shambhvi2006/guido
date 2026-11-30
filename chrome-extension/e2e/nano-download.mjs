@@ -22,9 +22,13 @@ await p.evaluate(() => {
   };
 });
 await p.click("#nano");
-for (let i = 0; i < 720; i++) {   // up to 1 hour
-  await p.waitForTimeout(5000);
-  const a = await p.evaluate(() => LanguageModel.availability()).catch(() => "?");
-  if (a === "available") { await p.waitForTimeout(8000); console.log("NANO READY"); break; }
+// Keep checking; the window stays open (sign in to Google in a new tab meanwhile).
+let last = "";
+for (let i = 0; i < 1440; i++) {   // up to 2 hours
+  await new Promise((r) => setTimeout(r, 5000));
+  const a = await p.evaluate(() => LanguageModel.availability()).catch(() => "page closed");
+  if (a !== last) { console.log(`Gemini Nano: ${a}`); last = a; }
+  if (a === "available") { console.log("NANO READY — on-device AI works in this profile."); break; }
+  if (a === "page closed") break;
 }
-await b.close().catch(() => {}); chrome.kill();
+console.log("Leave this Chrome window open for the demo, or close it when done.");

@@ -1,7 +1,7 @@
 // Run with: npm test  (bundled by esbuild, executed with node's test runner)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextStepPrompt, parseNextStep, lookAlikeChoices } from "../src/prompts";
+import { nextStepPrompt, parseNextStep, lookAlikeChoices, planContext, planPrompt } from "../src/prompts";
 
 const els = [
   { n: 1, tag: "a", role: "", label: "Home", x: 0, y: 0, w: 10, h: 10 },
@@ -58,20 +58,11 @@ test("Which one? kept for two identical 'Read more' links", () => {
   assert.deepEqual(lookAlikeChoices({ number: 3, choices: [3, 4], instruction: "Open the article" }, wiki), [3, 4]);
 });
 
-test("parsePlan keeps a 'Press Enter' step with no target, drops other target-less steps", async () => {
-  const { parsePlan } = await import("../src/prompts");
-  const p = parsePlan(JSON.stringify({ clarify: "", steps: [
-    { instruction: "Type A1:B13 in the Name box.", target: "Name box", controlKind: "field", action: "type", text: "A1:B13" },
-    { instruction: "Press Enter.", target: "", controlKind: "other", action: "click", text: "" },
-    { instruction: "Click somewhere.", target: "", controlKind: "other", action: "click", text: "" },
-    { instruction: "Click Insert.", target: "Insert", controlKind: "button", action: "click", text: "" },
-  ] }));
-  assert.deepEqual(p?.steps.map((s) => s.target), ["Name box", "", "Insert"]);
-});
-
-test("site hints: Sheets explains the Name box, AI Studio the API key page", async () => {
-  const { siteHints } = await import("../src/prompts");
-  assert.match(siteHints("https://docs.google.com/spreadsheets/d/abc/edit"), /Name box/);
-  assert.match(siteHints("https://aistudio.google.com/app/apikey"), /Create API key/);
-  assert.equal(siteHints("https://example.com/"), "");
+test("Firebase brain: re-plans say what's done, follow-ups name the previous task", () => {
+  assert.match(planContext({ done: ["Typed India", "Pressed Return"] }), /Typed India; Pressed Return \(already done/);
+  assert.equal(planContext({ previous: "find india" }), "find india");
+  assert.equal(planContext({}), "");
+  const p = planPrompt("search for India", "Wikipedia", "https://en.wikipedia.org", [], "hi-IN", planContext({ previous: "open the main page" }));
+  assert.match(p, /They just finished this task on the same site: "open the main page"/);
+  assert.match(p, /Hindi/);
 });

@@ -24,12 +24,12 @@ export type ToContent =
   | { type: "celebrate"; text: string }
   | { type: "warn"; text: string }
   | { type: "widget"; action: "toggle" | "open" | "close" | "minimize" | "resize"; height?: number }
-  | { type: "waitEnter" }
+  | { type: "watchNav" }
   | { type: "clear" };
 
 export type FromContent =
   | { type: "scanResult"; url: string; title: string; elements: PageElement[] }
-  | { type: "clicked"; n: number }
+  | { type: "clicked"; n: number; via?: "enter" }
   | { type: "escape" }
   | { type: "pageFactsResult"; url: string; title: string; text: string; fieldLabels: string[] }
   | { type: "formFieldsResult"; fields: FieldInfo[] };

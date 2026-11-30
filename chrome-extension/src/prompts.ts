@@ -20,31 +20,10 @@ export function elementList(els: PageElement[]): string {
     .join("\n");
 }
 
-/**
- * Short facts about big web apps the model can't see from the element list.
- * (Google Sheets draws its cells on a canvas, so cells never appear in the list.)
- */
-export function siteHints(url: string): string {
-  let host = "", path = "";
-  try { const u = new URL(url); host = u.hostname; path = u.pathname; } catch { /* */ }
-  if (host === "docs.google.com" && path.startsWith("/spreadsheets")) {
-    return `This is Google Sheets. Spreadsheet cells are NOT in the list. To select cells, type the range (for example A1:B13) into the "Name box" text box, then press Enter (a "type" step, then a step with target "" and the instruction "Press Enter").
-To add a chart: click "Insert" in the menu bar, then "Chart". The Chart editor opens on the right; its "Chart type" box lets you pick a chart such as "Pie chart" or "Column chart".`;
-  }
-  if (host === "docs.google.com" && path.startsWith("/document")) {
-    return `This is Google Docs. The page text is not in the list. Menus are in the menu bar ("Insert", "Format"…); toolbar buttons have names like "Bold", "Font size", "Insert link".`;
-  }
-  if (host === "aistudio.google.com") {
-    return `This is Google AI Studio. API keys are under "Get API key" (a link or button in the left menu or at the top). On the API keys page, the button is "Create API key".`;
-  }
-  return "";
-}
-
 export function nextStepPrompt(task: string, title: string, url: string, els: PageElement[], done: string[], lang: Lang): string {
   return `You guide an elderly first-time computer user through ONE task on a web page, one small step at a time.
 Task: "${task}"
 Page: "${title}" (${url})
-${siteHints(url)}
 Steps already done: ${done.length ? done.map((d, i) => `${i + 1}) ${d}`).join("; ") : "none"}
 
 Numbered elements visible now ("text box, empty" / "text box, filled" tells you if something is typed in it):
@@ -117,8 +96,30 @@ export interface PlanStep {
   controlKind: "button" | "link" | "field" | "tab" | "checkbox" | "slider" | "other";
   action: "click" | "type";
   text: string;
+  /** Instruction-only steps (target ""): the domain to wait for, if it's a navigation step. */
+  awaitURL?: string;
 }
 export interface Plan { clarify: string; steps: PlanStep[] }
+
+/**
+ * Short facts about big web apps the model can't see from the element list.
+ * (Google Sheets draws its cells on a canvas, so cells never appear in the list.)
+ */
+export function siteHints(url: string): string {
+  let host = "", path = "";
+  try { const u = new URL(url); host = u.hostname; path = u.pathname; } catch { /* */ }
+  if (host === "docs.google.com" && path.startsWith("/spreadsheets")) {
+    return `This is Google Sheets. Spreadsheet cells are NOT in the list. To select cells, type the range (for example A1:B13) into the "Name box" text box, then press Enter (a "type" step, then a step with target "" and the instruction "Press Enter").
+To add a chart: click "Insert" in the menu bar, then "Chart". The Chart editor opens on the right; its "Chart type" box lets you pick a chart such as "Pie chart" or "Column chart".\n`;
+  }
+  if (host === "docs.google.com" && path.startsWith("/document")) {
+    return `This is Google Docs. The page text is not in the list. Menus are in the menu bar ("Insert", "Format"…); toolbar buttons have names like "Bold", "Font size", "Insert link".\n`;
+  }
+  if (host === "aistudio.google.com") {
+    return `This is Google AI Studio. API keys are under "Get API key" (a link or button in the left menu or at the top). On the API keys page, the button is "Create API key".\n`;
+  }
+  return "";
+}
 
 /**
  * Plan the WHOLE task in one call (Waylo's plan-once flow): later steps are
@@ -148,6 +149,12 @@ Answer ONLY with JSON:
 
 const KINDS = new Set(["button", "link", "field", "tab", "checkbox", "slider", "other"]);
 
+/** Follow-up line for planPrompt: what's already done (re-plan) or the previous task (follow-up). */
+export function planContext(opts: { done?: string[]; previous?: string }): string {
+  if (opts.done?.length) return `${opts.done.slice(-6).join("; ")} (already done on this site: plan ONLY the remaining steps from the page shown now)`;
+  return opts.previous ?? "";
+}
+
 /** Lenient plan parser. Null if the reply isn't a usable plan or question. */
 export function parsePlan(text: string): Plan | null {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
@@ -164,7 +171,7 @@ export function parsePlan(text: string): Plan | null {
         text: typeof x.text === "string" ? x.text.slice(0, 80) : "",
       }))
       // A step with no target is allowed only when there's nothing to click ("Press Enter", "Wait…").
-      .filter((x: PlanStep) => x.instruction && (x.target || /\b(press|enter|return|wait|हिट|दबा|ਦਬਾ)\b|दबाएँ|ਦਬਾਓ/i.test(x.instruction)))
+      .filter((x: PlanStep) => x.instruction && (x.target || /\b(press|enter|return|wait)\b|दबाएँ|दबाइए|ਦਬਾਓ/i.test(x.instruction)))
       .slice(0, 8);
     if (!steps.length && !clarify) return null;
     return { clarify: steps.length ? "" : clarify, steps };
@@ -268,7 +275,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     "fail": "Sorry, I couldn't work that out.",
     "notConfigured": "AI help isn't set up yet.",
     "onDevice": "On your computer",
-    "cloud": "Cloud",
+    "cloud": "Waylo cloud",
     "remembered": "Remembered",
     "noPage": "Open a normal web page first.",
     "again": "Repeat",
@@ -282,20 +289,31 @@ export const UI: Record<Lang, Record<string, string>> = {
     "carefulLocal": "Be careful: never share this with anyone who calls or messages you.",
     "dangerLocal": "This page talks about {x} in a pushy way. Real banks and companies never ask for this.",
     "dangerBrand": "This page says {x}, but the website is {y}. It may be a fake website.",
-    "dangerCard": "This website asks for your card number and CVV, and Guido doesn't recognise it.",
+    "dangerCard": "This website asks for your card number and CVV, and Waylo doesn't recognise it.",
     "dangerOtp": "This website ({y}) asks for an OTP. Only type an OTP on your own bank's real website.",
     "dangerDo": "Do not type anything. Close this page and ask a family member.",
     "unknown": "I couldn't check this page. Never type an OTP, PIN or card details on a page you don't trust.",
     "noFields": "I don't see a form on this page.",
     "formTitle": "This form asks for:",
-    "family": "Family",
-    "familyHelp": "Type the 6-digit code from Guido on your phone (Settings → Connect a family member).",
-    "link": "Connect",
-    "linked": "Connected: your family can see your tasks (not your screen).",
-    "unlink": "Disconnect",
-    "codeBad": "Please type the 6 numbers from the phone.",
-    "codeExpired": "That code didn't work or has expired. Make a new one on the phone.",
-    "familyFailed": "Couldn't connect right now.",
+    "offline": "Waylo's cloud is busy, so I'm guiding you on this computer.",
+    "mismatch": "The saved plan doesn't match what you asked. Please try again in a little while.",
+    "limit": "You've used all your free Waylo tasks.",
+    "noSigns": "I found no warning signs on this page.",
+    "safeTodo": "Still, never share an OTP, PIN or password with anyone.",
+    "stuckHint": "Take your time. If you've done this step, press the button below.",
+    "fbCloud": "Gemini cloud",
+    "brainL": "AI",
+    "brainWaylo": "Waylo (default)",
+    "brainFirebase": "Gemini via Firebase (on your computer first)",
+    "fbOk": "Gemini is set up. It runs on your computer when it can, otherwise in the cloud.",
+    "fbBad": "Gemini isn't set up in this copy of Waylo. Simple guidance still works.",
+    "nanoDl": "Getting the on-device AI ready:",
+    "serverL": "Waylo server",
+    "saveL": "Save",
+    "serverOk": "Connected to Waylo.",
+    "serverBad": "Can't reach the Waylo server right now. Simple guidance still works.",
+    "busy": "Waylo's cloud is busy right now. Please try again in a moment.",
+    "pressEnter": "Now press Enter on your keyboard.",
   },
   // MACHINE-TRANSLATED — please have a native speaker check.
   "hi-IN": {
@@ -336,7 +354,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     "fail": "माफ़ कीजिए, समझ नहीं पाया।",
     "notConfigured": "AI मदद अभी सेट नहीं है।",
     "onDevice": "आपके कंप्यूटर पर",
-    "cloud": "क्लाउड",
+    "cloud": "Waylo क्लाउड",
     "remembered": "याद है",
     "noPage": "पहले कोई सामान्य वेब पेज खोलें।",
     "again": "फिर बोलो",
@@ -350,20 +368,31 @@ export const UI: Record<Lang, Record<string, string>> = {
     "carefulLocal": "सावधान रहें: जो भी आपको फ़ोन या मैसेज करे, उसके साथ यह कभी साझा न करें।",
     "dangerLocal": "यह पेज {x} के लिए दबाव डाल रहा है। असली बैंक और कंपनियाँ यह कभी नहीं माँगतीं।",
     "dangerBrand": "यह पेज {x} का नाम लेता है, पर वेबसाइट {y} है। यह नकली वेबसाइट हो सकती है।",
-    "dangerCard": "यह वेबसाइट आपका कार्ड नंबर और CVV माँग रही है, और गाइडो इसे नहीं पहचानता।",
+    "dangerCard": "यह वेबसाइट आपका कार्ड नंबर और CVV माँग रही है, और Waylo इसे नहीं पहचानता।",
     "dangerOtp": "यह वेबसाइट ({y}) OTP माँग रही है। OTP सिर्फ़ अपने बैंक की असली वेबसाइट पर लिखें।",
     "dangerDo": "कुछ भी न लिखें। यह पेज बंद करें और परिवार के किसी सदस्य से पूछें।",
     "unknown": "मैं यह पेज जाँच नहीं पाया। जिस पेज पर भरोसा न हो, वहाँ OTP, PIN या कार्ड की जानकारी कभी न लिखें।",
     "noFields": "इस पेज पर मुझे कोई फ़ॉर्म नहीं दिख रहा।",
     "formTitle": "यह फ़ॉर्म माँग रहा है:",
-    "family": "परिवार",
-    "familyHelp": "अपने फ़ोन पर गाइडो का 6 अंकों वाला कोड लिखें (सेटिंग्स → परिवार के सदस्य को जोड़ें)।",
-    "link": "जोड़ें",
-    "linked": "जुड़ गया: आपका परिवार आपके काम देख सकता है (आपकी स्क्रीन नहीं)।",
-    "unlink": "हटाएँ",
-    "codeBad": "कृपया फ़ोन वाले 6 अंक लिखें।",
-    "codeExpired": "यह कोड नहीं चला या पुराना हो गया। फ़ोन पर नया कोड बनाएँ।",
-    "familyFailed": "अभी जुड़ नहीं पाए।",
+    "offline": "Waylo का क्लाउड व्यस्त है, इसलिए मैं इसी कंप्यूटर पर आपकी मदद कर रहा हूँ।",
+    "mismatch": "सेव की गई योजना आपके सवाल से मेल नहीं खाती। थोड़ी देर बाद फिर कोशिश करें।",
+    "limit": "आपके Waylo के मुफ़्त काम खत्म हो गए हैं।",
+    "noSigns": "मुझे इस पेज पर कोई खतरे का संकेत नहीं मिला।",
+    "safeTodo": "फिर भी, OTP, PIN या पासवर्ड कभी किसी को न बताएँ।",
+    "stuckHint": "आराम से करें। यह कदम हो गया हो तो नीचे वाला बटन दबाएँ।",
+    "fbCloud": "Gemini क्लाउड",
+    "brainL": "AI",
+    "brainWaylo": "Waylo (सामान्य)",
+    "brainFirebase": "Firebase से Gemini (पहले आपके कंप्यूटर पर)",
+    "fbOk": "Gemini तैयार है। हो सके तो आपके कंप्यूटर पर चलता है, नहीं तो क्लाउड में।",
+    "fbBad": "Waylo की इस कॉपी में Gemini सेट नहीं है। आसान मदद फिर भी चलेगी।",
+    "nanoDl": "कंप्यूटर वाला AI तैयार हो रहा है:",
+    "serverL": "Waylo सर्वर",
+    "saveL": "सेव करें",
+    "serverOk": "Waylo से जुड़ गया।",
+    "serverBad": "अभी Waylo सर्वर तक नहीं पहुँच पा रहे। आसान मदद फिर भी चलेगी।",
+    "busy": "Waylo का क्लाउड अभी व्यस्त है। थोड़ी देर में फिर कोशिश करें।",
+    "pressEnter": "अब कीबोर्ड पर Enter दबाएँ।",
   },
   // MACHINE-TRANSLATED — please have a native speaker check.
   "pa-IN": {
@@ -404,7 +433,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     "fail": "ਮਾਫ਼ ਕਰਨਾ, ਸਮਝ ਨਹੀਂ ਆਇਆ।",
     "notConfigured": "AI ਮਦਦ ਹਾਲੇ ਸੈੱਟ ਨਹੀਂ ਹੈ।",
     "onDevice": "ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ ਉੱਤੇ",
-    "cloud": "ਕਲਾਊਡ",
+    "cloud": "Waylo ਕਲਾਊਡ",
     "remembered": "ਯਾਦ ਹੈ",
     "noPage": "ਪਹਿਲਾਂ ਕੋਈ ਆਮ ਵੈੱਬ ਪੰਨਾ ਖੋਲ੍ਹੋ।",
     "again": "ਫਿਰ ਬੋਲੋ",
@@ -418,19 +447,30 @@ export const UI: Record<Lang, Record<string, string>> = {
     "carefulLocal": "ਸਾਵਧਾਨ ਰਹੋ: ਜੋ ਵੀ ਤੁਹਾਨੂੰ ਫ਼ੋਨ ਜਾਂ ਮੈਸੇਜ ਕਰੇ, ਉਸ ਨਾਲ ਇਹ ਕਦੇ ਸਾਂਝਾ ਨਾ ਕਰੋ।",
     "dangerLocal": "ਇਹ ਪੰਨਾ {x} ਲਈ ਦਬਾਅ ਪਾ ਰਿਹਾ ਹੈ। ਅਸਲੀ ਬੈਂਕ ਅਤੇ ਕੰਪਨੀਆਂ ਇਹ ਕਦੇ ਨਹੀਂ ਮੰਗਦੀਆਂ।",
     "dangerBrand": "ਇਹ ਪੰਨਾ {x} ਦਾ ਨਾਂ ਲੈਂਦਾ ਹੈ, ਪਰ ਵੈੱਬਸਾਈਟ {y} ਹੈ। ਇਹ ਨਕਲੀ ਵੈੱਬਸਾਈਟ ਹੋ ਸਕਦੀ ਹੈ।",
-    "dangerCard": "ਇਹ ਵੈੱਬਸਾਈਟ ਤੁਹਾਡਾ ਕਾਰਡ ਨੰਬਰ ਅਤੇ CVV ਮੰਗ ਰਹੀ ਹੈ, ਅਤੇ ਗਾਈਡੋ ਇਸ ਨੂੰ ਨਹੀਂ ਪਛਾਣਦਾ।",
+    "dangerCard": "ਇਹ ਵੈੱਬਸਾਈਟ ਤੁਹਾਡਾ ਕਾਰਡ ਨੰਬਰ ਅਤੇ CVV ਮੰਗ ਰਹੀ ਹੈ, ਅਤੇ Waylo ਇਸ ਨੂੰ ਨਹੀਂ ਪਛਾਣਦਾ।",
     "dangerOtp": "ਇਹ ਵੈੱਬਸਾਈਟ ({y}) OTP ਮੰਗ ਰਹੀ ਹੈ। OTP ਸਿਰਫ਼ ਆਪਣੇ ਬੈਂਕ ਦੀ ਅਸਲੀ ਵੈੱਬਸਾਈਟ ਉੱਤੇ ਲਿਖੋ।",
     "dangerDo": "ਕੁਝ ਵੀ ਨਾ ਲਿਖੋ। ਇਹ ਪੰਨਾ ਬੰਦ ਕਰੋ ਅਤੇ ਪਰਿਵਾਰ ਦੇ ਕਿਸੇ ਜੀਅ ਨੂੰ ਪੁੱਛੋ।",
     "unknown": "ਮੈਂ ਇਹ ਪੰਨਾ ਜਾਂਚ ਨਹੀਂ ਸਕਿਆ। ਜਿਸ ਪੰਨੇ ਤੇ ਭਰੋਸਾ ਨਾ ਹੋਵੇ, ਉੱਥੇ OTP, PIN ਜਾਂ ਕਾਰਡ ਦੀ ਜਾਣਕਾਰੀ ਕਦੇ ਨਾ ਲਿਖੋ।",
     "noFields": "ਮੈਨੂੰ ਇਸ ਪੰਨੇ ਉੱਤੇ ਕੋਈ ਫ਼ਾਰਮ ਨਹੀਂ ਦਿਸਦਾ।",
     "formTitle": "ਇਹ ਫ਼ਾਰਮ ਮੰਗ ਰਿਹਾ ਹੈ:",
-    "family": "ਪਰਿਵਾਰ",
-    "familyHelp": "ਆਪਣੇ ਫ਼ੋਨ ਉੱਤੇ ਗਾਈਡੋ ਦਾ 6 ਅੰਕਾਂ ਵਾਲਾ ਕੋਡ ਲਿਖੋ (ਸੈਟਿੰਗਾਂ → ਪਰਿਵਾਰ ਦੇ ਜੀਅ ਨੂੰ ਜੋੜੋ)।",
-    "link": "ਜੋੜੋ",
-    "linked": "ਜੁੜ ਗਿਆ: ਤੁਹਾਡਾ ਪਰਿਵਾਰ ਤੁਹਾਡੇ ਕੰਮ ਵੇਖ ਸਕਦਾ ਹੈ (ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ ਨਹੀਂ)।",
-    "unlink": "ਹਟਾਓ",
-    "codeBad": "ਕਿਰਪਾ ਕਰਕੇ ਫ਼ੋਨ ਵਾਲੇ 6 ਅੰਕ ਲਿਖੋ।",
-    "codeExpired": "ਇਹ ਕੋਡ ਨਹੀਂ ਚੱਲਿਆ ਜਾਂ ਪੁਰਾਣਾ ਹੋ ਗਿਆ। ਫ਼ੋਨ ਉੱਤੇ ਨਵਾਂ ਕੋਡ ਬਣਾਓ।",
-    "familyFailed": "ਹੁਣੇ ਜੁੜ ਨਹੀਂ ਸਕੇ।",
+    "offline": "Waylo ਦਾ ਕਲਾਊਡ ਰੁੱਝਿਆ ਹੈ, ਇਸ ਲਈ ਮੈਂ ਇਸੇ ਕੰਪਿਊਟਰ ਉੱਤੇ ਤੁਹਾਡੀ ਮਦਦ ਕਰ ਰਿਹਾ ਹਾਂ।",
+    "mismatch": "ਸੇਵ ਕੀਤੀ ਯੋਜਨਾ ਤੁਹਾਡੀ ਗੱਲ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ। ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "limit": "ਤੁਹਾਡੇ Waylo ਦੇ ਮੁਫ਼ਤ ਕੰਮ ਖ਼ਤਮ ਹੋ ਗਏ ਹਨ।",
+    "noSigns": "ਮੈਨੂੰ ਇਸ ਪੰਨੇ ਉੱਤੇ ਕੋਈ ਖ਼ਤਰੇ ਦਾ ਨਿਸ਼ਾਨ ਨਹੀਂ ਮਿਲਿਆ।",
+    "safeTodo": "ਫਿਰ ਵੀ, OTP, PIN ਜਾਂ ਪਾਸਵਰਡ ਕਦੇ ਕਿਸੇ ਨੂੰ ਨਾ ਦੱਸੋ।",
+    "stuckHint": "ਆਰਾਮ ਨਾਲ ਕਰੋ। ਜੇ ਇਹ ਕਦਮ ਹੋ ਗਿਆ ਹੈ ਤਾਂ ਹੇਠਲਾ ਬਟਨ ਦਬਾਓ।",
+    "fbCloud": "Gemini ਕਲਾਊਡ",
+    "brainL": "AI",
+    "brainWaylo": "Waylo (ਆਮ)",
+    "brainFirebase": "Firebase ਰਾਹੀਂ Gemini (ਪਹਿਲਾਂ ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ ਉੱਤੇ)",
+    "fbOk": "Gemini ਤਿਆਰ ਹੈ। ਹੋ ਸਕੇ ਤਾਂ ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ ਉੱਤੇ ਚੱਲਦਾ ਹੈ, ਨਹੀਂ ਤਾਂ ਕਲਾਊਡ ਵਿੱਚ।",
+    "fbBad": "Waylo ਦੀ ਇਸ ਕਾਪੀ ਵਿੱਚ Gemini ਸੈੱਟ ਨਹੀਂ ਹੈ। ਸੌਖੀ ਮਦਦ ਫਿਰ ਵੀ ਚੱਲੇਗੀ।",
+    "nanoDl": "ਕੰਪਿਊਟਰ ਵਾਲਾ AI ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ:",
+    "serverL": "Waylo ਸਰਵਰ",
+    "saveL": "ਸੇਵ ਕਰੋ",
+    "serverOk": "Waylo ਨਾਲ ਜੁੜ ਗਿਆ।",
+    "serverBad": "ਹੁਣੇ Waylo ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਸੌਖੀ ਮਦਦ ਫਿਰ ਵੀ ਚੱਲੇਗੀ।",
+    "busy": "Waylo ਦਾ ਕਲਾਊਡ ਹੁਣੇ ਰੁੱਝਿਆ ਹੈ। ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "pressEnter": "ਹੁਣ ਕੀਬੋਰਡ ਉੱਤੇ Enter ਦਬਾਓ।",
   },
 };

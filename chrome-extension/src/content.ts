@@ -25,12 +25,21 @@ let typeTimer: ReturnType<typeof setTimeout> | undefined;
 let layer: HTMLDivElement | null = null;
 let redraw: (() => void) | null = null; // re-applies the current drawing after scroll/resize
 
+/** Text of the elements named by aria-labelledby (Google Maps' search box, many forms). */
+function labelledBy(el: Element): string {
+  const ids = el.getAttribute("aria-labelledby");
+  if (!ids) return "";
+  return ids.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim() ?? "").filter(Boolean).join(" ");
+}
+
 function labelOf(el: Element): string {
   const h = el as HTMLElement;
   const input = el as HTMLInputElement;
   const parts = [
     el.getAttribute("aria-label"),
+    labelledBy(el),
     h.innerText,
+    (input.labels?.[0] as HTMLElement | undefined)?.innerText,
     input.placeholder,
     el.getAttribute("title"),
     el.getAttribute("alt"),
@@ -91,7 +100,7 @@ function scan(): PageElement[] {
   const root = openModal() ?? document;
   const all = Array.from(root.querySelectorAll(SELECTOR)).filter(isVisible);
   // Drop elements nested inside another candidate with the same label (e.g. <a><span role=button>).
-  // Labels computed once (innerText is costly on big apps like Sheets).
+  // Labels computed once: innerText is costly on big apps like Sheets.
   const label = new Map(all.map((el) => [el, labelOf(el)] as const));
   const kept = all.filter((el) => {
     for (let p = el.parentElement; p; p = p.parentElement) if (label.has(p) && label.get(p) === label.get(el)) return false;
@@ -190,12 +199,12 @@ function hit(target: EventTarget | null): Element | null {
   return null;
 }
 
-function report(el: Element) {
+function report(el?: Element, via: "enter" | "" = "") {
   if (!watching) return;
-  const n = numbered.indexOf(el) + 1;
-  console.info(`GUIDO_PAGE step done (n=${n})`);
+  const n = el ? numbered.indexOf(el) + 1 : 0;
+  console.info(`GUIDO_PAGE step done (n=${n}${via ? `, ${via}` : ""})`);
   clear();
-  chrome.runtime.sendMessage({ type: "clicked", n } satisfies FromContent).catch(() => {});
+  chrome.runtime.sendMessage({ type: "clicked", n, ...(via ? { via } : {}) } satisfies FromContent).catch(() => {});
 }
 
 addEventListener("pointerdown", (e) => {
@@ -216,17 +225,10 @@ addEventListener("focusin", (e) => {
 addEventListener("keydown", (e) => {
   if (!isCurrent() || !watching || e.key !== "Enter") return;
   const el = hit(e.target);
-  if (el) report(el);
+  if (el) report(el, "enter");
+  // An instruction-only step ("Press Enter" after typing in Sheets' Name box): any Enter completes it.
+  else if (!watching.els.length) report(undefined, "enter");
 }, true);
-// Instruction-only step ("Press Enter"): any Enter on the page completes it.
-let waitingEnter = false;
-addEventListener("keydown", (e) => {
-  if (!isCurrent() || !waitingEnter || e.key !== "Enter") return;
-  waitingEnter = false;
-  console.info("GUIDO_PAGE step done (Enter)");
-  setTimeout(() => chrome.runtime.sendMessage({ type: "clicked", n: 0 } satisfies FromContent).catch(() => {}), 150);
-}, true);
-
 addEventListener("change", (e) => {
   if (!isCurrent() || !watching) return;
   const el = hit(e.target);
@@ -287,7 +289,7 @@ function drawPoint(el: Element) {
   widget.keepClearOf(r);
 }
 
-/** Red banner across the top of a page Guido thinks is a scam. */
+/** Red banner across the top of a page Waylo thinks is a scam. */
 function warn(text: string) {
   document.getElementById("guido-warn")?.remove();
   const l = ensureLayer();
@@ -434,8 +436,10 @@ chrome.runtime.onMessage.addListener((msg: ToContent, _sender, sendResponse) => 
       else if (msg.action === "resize" && msg.height) widget.resize(msg.height);
       sendResponse({ ok: true, state: widget.widgetState() });
       break;
-    case "clear": clear(); waitingEnter = false; sendResponse({ ok: true }); break;
-    case "waitEnter": clear(); waitingEnter = true; sendResponse({ ok: true }); break;
+    case "clear": clear(); sendResponse({ ok: true }); break;
+    // Instruction-only step ("Press Return", "Go to …"): done when the address changes.
+    // Full page loads resume from saved state; this catches single-page apps (YouTube, Maps…).
+    case "watchNav": clear(); watching = { els: [], type: false, expect: "", url: location.href }; sendResponse({ ok: true }); break;
     case "pageFacts": {
       const fieldLabels = scanFields().map((f) => [f.label, f.placeholder].filter(Boolean).join(" ")).filter(Boolean);
       const res: FromContent = { type: "pageFactsResult", url: location.href, title: document.title, text: visibleText(), fieldLabels };

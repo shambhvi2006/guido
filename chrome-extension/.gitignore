@@ -1,7 +1,10 @@
 node_modules/
 dist/
 .test/
-src/firebase-config.ts
 .npm-install.log
 e2e/.ext/
 e2e/shots/
+e2e/rec/
+e2e/.ext-live/
+src/firebase-config.ts
+*.zip

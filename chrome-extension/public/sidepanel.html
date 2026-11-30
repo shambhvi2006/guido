@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Guido</title>
+  <title>Waylo</title>
   <style>
-    /* Plain, quiet, light. One accent (Guido orange) used sparingly; the dot stays red. */
+    /* Plain, quiet, light. One accent (Waylo orange) used sparingly; the dot stays red. */
     :root { --bg: #FFFFFF; --soft: #F6F4F1; --line: #E4DFD8; --fg: #1F2328; --muted: #6B6F76;
             --accent: #D9731A; --dot: #E53935; --green: #1E7F4F; --amber: #8A5A00; --red: #B42318; }
     * { box-sizing: border-box; }
@@ -79,7 +79,7 @@
   </style>
 </head>
 <body>
-  <header class="top"><span class="logo"></span><h1>Guido</h1></header>
+  <header class="top"><span class="logo"></span><h1>Waylo</h1></header>
 
   <section id="home">
     <div class="langs" id="langs" role="group" aria-label="Language">
@@ -120,14 +120,16 @@
       <select id="lang"><option value="en-IN">English</option><option value="hi-IN">हिंदी</option><option value="pa-IN">ਪੰਜਾਬੀ</option></select></div>
     <label class="set"><span id="soundL">Sound</span><input type="checkbox" id="sound" checked /></label>
     <label class="set"><span id="slowL">Speak slowly</span><input type="checkbox" id="slow" /></label>
-    <p class="sub" id="familyTitle">Family</p>
-    <p class="sub" id="familyHelp"></p>
-    <div class="famRow">
-      <input id="code" inputmode="numeric" maxlength="7" placeholder="123456" aria-label="6-digit code" />
-      <button id="link" class="small">Connect</button>
+    <div class="set"><span id="brainL">AI</span>
+      <select id="brain"><option value="firebase">Gemini (on-device + cloud)</option><option value="waylo">Waylo server</option></select></div>
+    <div id="serverRow">
+      <p class="sub" id="serverTitle">Waylo server</p>
+      <div class="famRow">
+        <input id="server" spellcheck="false" placeholder="http://13.234.152.35:3000" aria-label="Waylo server address" />
+        <button id="saveServer" class="small">Save</button>
+      </div>
     </div>
-    <p class="sub" id="familyStatus"></p>
-    <button id="unlink" class="small" hidden>Disconnect</button>
+    <p class="sub" id="serverStatus"></p>
     <p><button id="openPanel" class="small">Open as side panel</button></p>
   </details>
   <div id="status"></div>

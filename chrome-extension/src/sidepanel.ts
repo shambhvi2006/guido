@@ -1,22 +1,21 @@
-// Guido app: runs in the floating widget on the page (sidepanel.html?mode=widget,
+// Waylo for Chrome: runs in the floating widget on the page (sidepanel.html?mode=widget,
 // opened by the toolbar icon or Alt+G) and in Chrome's side panel.
 //
-// Task → numbered list of the page's elements → Firebase AI Logic (Gemini Nano
-// in Chrome first, cloud fallback) → red dot + bubble on the element, spoken →
-// the user clicks/types → next step. The task survives page navigation: its
-// state lives in chrome.storage.session per tab, and a new widget picks it up.
-import { initializeApp, type FirebaseApp } from "firebase/app";
-import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider } from "firebase/app-check";
-import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel } from "firebase/ai";
-import { appCheckDebugToken, appCheckSiteKey, cloudModel, firebaseConfig } from "@firebase-config";
+// Task → Waylo's planner (POST /plan, the same brain as the Mac app, grounded in
+// the page's visible controls) → each step found on the page LOCALLY (matcher.ts)
+// → red dot + bubble on the element, spoken → the user clicks/types → next step.
+// When Waylo's cloud is busy or offline, an on-device guide (localguide.ts) keeps
+// simple tasks working. The task survives page navigation: its state lives in
+// chrome.storage.session per tab, and a new widget picks it up.
+//
+// Built on Guido's Chrome extension by Shambhvi (Apache-2.0, see LICENSE-GUIDO-APACHE-2.0).
 import type { FromContent, PageElement, ToContent } from "./messages";
-import {
-  type Lang, nextStepPrompt, parseNextStep, UI, formPrompt, parseFormExplain, pickKey, lookAlikeChoices, explainPagePrompt,
-  planPrompt, parsePlan, planKey, type PlanStep,
-} from "./prompts";
+import { type Lang, UI, pickKey, planKey, type PlanStep } from "./prompts";
 import { findElement } from "./matcher";
-import { textCheck, webCheck, safetyPrompt, parseVerdict, type Verdict } from "./safety";
-import * as family from "./family";
+import { textCheck, webCheck, type Verdict } from "./safety";
+import * as waylo from "./waylo";
+import * as brain from "./brain";
+import { localNextStep, searchQuery } from "./localguide";
 
 const WIDGET = new URLSearchParams(location.search).get("mode") === "widget";
 if (WIDGET) document.body.classList.add("widget");
@@ -37,15 +36,18 @@ const home = $<HTMLElement>("home");
 const guide = $<HTMLElement>("guide");
 const typeChip = $<HTMLSpanElement>("typeChip");
 
-let firebaseApp: FirebaseApp | null = null;
-const configured = !String(firebaseConfig.apiKey).startsWith("REPLACE");
-let model: GenerativeModel | null = null;
-let deviceModelStarted = false;
-
 // ── State of the running task (saved per tab so it survives navigation) ──
-interface Run { task: string; done: string[]; running: boolean; plan: PlanStep[] | null; index: number; learned: boolean; fallback: boolean; navAdvance?: boolean }
-/** Showing an instruction-only step: Enter or the next page load completes it. */
+interface Run {
+  task: string; done: string[]; running: boolean; plan: PlanStep[] | null; index: number; learned: boolean; fallback: boolean;
+  /** Showing an instruction-only step (Press Enter / go to a site): a page load completes it. */
+  navAdvance?: boolean; offline?: boolean; replans?: number;
+  /** Where the plan came from (badge), so it survives a page load. */
+  source?: string;
+}
 let navAdvance = false;
+let offline = false; // Waylo's cloud unavailable for this task → on-device guide only
+let replans = 0;
+const MAX_REPLANS = 2;
 let running = false;
 // Waylo-style plan: one AI call plans every step; each step is then found on
 // the page locally (matcher.ts). The AI is asked again only when a step can't
@@ -64,7 +66,6 @@ let lastSource = "";
 let pendingPick: { key: string; choices: number[] } | null = null;
 let pageHost = "";
 const MAX_STEPS = 15;
-const AI_TIMEOUT_MS = 45_000;
 let nextTimer: ReturnType<typeof setTimeout> | undefined;
 let stuckTimer: ReturnType<typeof setTimeout> | undefined;
 let busy = false;
@@ -72,7 +73,7 @@ let busy = false;
 const runKey = () => `run:${tabId}`;
 async function saveRun() {
   if (tabId == null) return;
-  if (running) await chrome.storage.session.set({ [runKey()]: { task, done, running, plan, index, learned, fallback: usedFallback, navAdvance } satisfies Run });
+  if (running) await chrome.storage.session.set({ [runKey()]: { task, done, running, plan, index, learned, fallback: usedFallback, navAdvance, offline, replans, source: badge.hidden ? "" : lastSourceForBadge() } satisfies Run });
   else await chrome.storage.session.remove(runKey());
 }
 
@@ -98,10 +99,11 @@ function applyLanguage() {
   $("settingsL").textContent = t("settings");
   $("soundL").textContent = t("soundL");
   $("slowL").textContent = t("slowL");
-  $("familyTitle").textContent = t("family");
-  $("familyHelp").textContent = t("familyHelp");
-  $("link").textContent = t("link");
-  $("unlink").textContent = t("unlink");
+  $("serverTitle").textContent = t("serverL");
+  $("brainL").textContent = t("brainL");
+  ($("brain") as HTMLSelectElement).options[0].text = t("brainWaylo");
+  ($("brain") as HTMLSelectElement).options[1].text = t("brainFirebase");
+  $("saveServer").textContent = t("saveL");
   $("openPanel").textContent = t("openPanel");
   $("again").textContent = t("again");
   $("stop").textContent = t("stop");
@@ -142,16 +144,18 @@ function thinking() {
   result.appendChild(Object.assign(document.createElement("span"), { className: "thinking", textContent: t("thinking") }));
 }
 
+/** The source currently shown on the badge (to restore it after a page load). */
+function lastSourceForBadge(): string {
+  return badge.classList.contains("mem") ? "remembered" : badge.classList.contains("on") ? "on_device" : badge.classList.contains("fb") ? "firebase_cloud" : badge.classList.contains("cloud") ? "cloud" : "";
+}
+
 function showBadge(source: string | undefined) {
   badge.className = "";
   if (source === "remembered") { badge.textContent = t("remembered"); badge.classList.add("mem"); }
   else if (source === "ON_DEVICE" || source === "on_device") { badge.textContent = t("onDevice"); badge.classList.add("on"); }
+  else if (source === "firebase_cloud") { badge.textContent = t("fbCloud"); badge.classList.add("fb"); }
   else if (source) { badge.textContent = t("cloud"); badge.classList.add("cloud"); }
   badge.hidden = !source;
-}
-
-function aiLabel(source: string | undefined): string {
-  return source === "on_device" || source === "ON_DEVICE" ? "on_device" : source === "remembered" ? "remembered" : source ? "cloud" : "none";
 }
 
 function showGuide(on: boolean) {
@@ -161,52 +165,19 @@ function showGuide(on: boolean) {
   goBtn.disabled = on;
 }
 
-// ── Firebase ─────────────────────────────────────────────────────────────
-function initFirebase() {
-  if (!configured) { status.textContent = "Firebase config missing (src/firebase-config.ts)."; return; }
-  const app = initializeApp(firebaseConfig);
-  firebaseApp = app;
-  family.setApp(app);
-  // App Check debug provider: prints a debug token to this page's DevTools console.
-  (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = appCheckDebugToken;
-  try {
-    // reCAPTCHA can't load inside an extension (CSP). With only a debug token,
-    // use a provider that never loads it; the debug token is used instead.
-    const provider = appCheckSiteKey && appCheckSiteKey !== "REPLACE_ME"
-      ? new ReCaptchaV3Provider(appCheckSiteKey)
-      : new CustomProvider({ getToken: () => Promise.reject(new Error("No App Check provider: register the debug token")) });
-    initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
-  } catch (e) {
-    console.error("GUIDO_APPCHECK init failed", e);
-  }
-  const ai = getAI(app, { backend: new GoogleAIBackend() });
-  model = getGenerativeModel(ai, { mode: InferenceMode.PREFER_ON_DEVICE, inCloudParams: { model: cloudModel } });
+// ── Waylo cloud errors → what the user sees ──────────────────────────────
+/** Message for a failed cloud call, or null when the on-device guide should take over. */
+function cloudProblem(e: unknown): string | null {
+  const code = e instanceof waylo.WayloError ? e.code : "network";
+  console.warn(`WAYLO_CLOUD ${code}: ${(e as Error)?.message ?? e}`);
+  if (code === "mismatch") return t("mismatch");
+  if (code === "limit") return (e as Error).message || t("limit");
+  return null; // quota / network / server / empty → guide on this computer
 }
 
-/** Must run inside a user click (Chrome requires a user gesture to download Gemini Nano). */
-async function startDeviceModel() {
-  if (deviceModelStarted || !model) return;
-  deviceModelStarted = true;
-  const m = model as unknown as { initializeDeviceModel?: (cb?: (p: number) => void) => Promise<void> };
-  if (typeof m.initializeDeviceModel !== "function") return;
-  try {
-    await m.initializeDeviceModel((p) => { status.textContent = `⬇️ On-device AI: ${Math.round(p * 100)}%`; });
-    status.textContent = "";
-  } catch (e) {
-    console.warn("GUIDO_AI on-device model unavailable, will use cloud", e);
-  }
-}
-
-async function ask(prompt: string, fn: string): Promise<{ text: string; source?: string }> {
-  const t0 = performance.now();
-  const res = await Promise.race([
-    model!.generateContent(prompt),
-    new Promise<never>((_, rej) => setTimeout(() => rej(new Error(`The AI took longer than ${AI_TIMEOUT_MS / 1000} s`)), AI_TIMEOUT_MS)),
-  ]);
-  const source = (res.response as unknown as { inferenceSource?: string }).inferenceSource;
-  console.info(`GUIDO_AI fn=${fn} source=${source} latencyMs=${Math.round(performance.now() - t0)}`);
-  showBadge(source);
-  return { text: res.response.text(), source };
+/** Language instruction appended to questions for Waylo's /qa. */
+function inLanguage(): string {
+  return lang() === "hi-IN" ? " Answer in simple Hindi (Devanagari script)." : lang() === "pa-IN" ? " Answer in simple Punjabi (Gurmukhi script)." : "";
 }
 
 // ── Talking to the page ──────────────────────────────────────────────────
@@ -232,7 +203,7 @@ async function toContent<T>(msg: ToContent): Promise<T | null> {
       return (await chrome.tabs.sendMessage(tabId, msg)) as T;
     } catch (e) {
       console.error("GUIDO_PAGE can't reach this page", e);
-      status.textContent = "Guido can't reach this page — try reloading it (Cmd+R).";
+      status.textContent = "Waylo can't reach this page — try reloading it (Cmd+R).";
       return null;
     }
   }
@@ -241,7 +212,7 @@ async function toContent<T>(msg: ToContent): Promise<T | null> {
 // ── Guidance loop ────────────────────────────────────────────────────────
 function armStuckTimer() {
   clearTimeout(stuckTimer);
-  stuckTimer = setTimeout(() => { if (running) void family.logEvent("stuck", task, pageHost, lang(), aiLabel(lastSource)); }, 60_000);
+  stuckTimer = setTimeout(() => { if (running) { status.textContent = t("stuckHint"); speak(t("stuckHint")); } }, 60_000);
 }
 
 /** Click + page-load events can both fire for one step: keep only the last request. */
@@ -271,8 +242,52 @@ async function previousTask(): Promise<string> {
   return ((await chrome.storage.session.get(`prev:${tabId}`))[`prev:${tabId}`] as string) ?? "";
 }
 
+/** Point at element n (or show an instruction-only step when n is 0). */
+async function showStep(n: number, instruction: string, stepNo: number, typeText: string) {
+  lastInstruction = instruction;
+  typeChip.textContent = typeText; typeChip.hidden = !typeText;
+  if (n <= 0) {
+    navAdvance = true; // the next page load, an address change, or "I did it" completes this step
+    await toContent({ type: "watchNav" });
+  } else {
+    navAdvance = false;
+    const ok = await toContent<{ ok: boolean }>({ type: "point", n, label: instruction, step: stepNo, typeText });
+    if (!ok?.ok) status.textContent = t("lost");
+  }
+  say(instruction);
+}
+
+/** Ask Waylo for a plan; on a cloud problem switch to the on-device guide (or stop with a message). */
+async function fetchPlan(scan: { url: string; title: string; elements: PageElement[] }, withDone: boolean): Promise<boolean> {
+  result.textContent = t("planning");
+  try {
+    const r = await brain.plan(task, scan.title, scan.url, scan.elements, lang(), { done: withDone ? done : [], previous: withDone ? "" : await previousTask() });
+    if (r.clarify) { askClarify(r.clarify); return false; }
+    plan = r.steps; index = 0; learned = false;
+    lastSource = r.source;
+    showBadge(lastSource);
+    return true;
+  } catch (e) {
+    const msg = cloudProblem(e);
+    if (msg) { finish(false, msg); return false; }
+    offline = true;
+    plan = plan ?? [];
+    status.textContent = t("offline");
+    showBadge("on_device");
+    return true;
+  }
+}
+
+/** True when a search task has clearly reached its results page. */
+function searchFinished(url: string, title: string): boolean {
+  const q = searchQuery(task).toLowerCase();
+  if (!q || !done.length) return false;
+  const u = decodeURIComponent(url.replace(/\+/g, " ")).toLowerCase();
+  return u.includes(q) || title.toLowerCase().includes(q);
+}
+
 async function nextStep() {
-  if (!running || !model || busy) return;
+  if (!running || busy) return;
   if (done.length >= MAX_STEPS) { finish(true); return; }
   busy = true;
   try {
@@ -285,88 +300,86 @@ async function nextStep() {
     lastElements = scan.elements;
     try { pageHost = new URL(scan.url).hostname; } catch { pageHost = ""; }
 
-    // 1) Plan once (or reuse a plan that worked before).
-    if (!plan) {
+    // 1) Plan once (or reuse a plan that worked before on this site).
+    if (!plan && !offline) {
       const key = planKey(scan.url, task, lang());
       const saved = await learnedPlan(key);
       if (saved) {
         plan = saved; learned = true; index = 0;
         showBadge("remembered");
-        console.info(`GUIDO_PLAN learned plan reused (${saved.length} steps) for ${key}`);
-      } else {
-        result.textContent = t("planning");
-        const { text } = await ask(planPrompt(task, scan.title, scan.url, scan.elements, lang(), await previousTask()), "plan");
-        const parsed = parsePlan(text);
-        if (parsed?.clarify) { askClarify(parsed.clarify); return; }
-        plan = parsed?.steps ?? [];
-        index = 0;
-        console.info(`GUIDO_PLAN ${plan.length} steps: ${plan.map((p) => p.target).join(" → ")}`);
+        console.info(`WAYLO_PLAN learned plan reused (${saved.length} steps) for ${key}`);
+      } else if (!(await fetchPlan(scan, false))) {
+        return;
       }
     }
-    if (plan.length && index >= plan.length) { finish(true); return; }
+    plan = plan ?? [];
+
+    // A navigation step ("go to youtube.com") is done once we're on that site.
+    while (index < plan.length && !plan[index].target && plan[index].awaitURL && pageHost.endsWith(plan[index].awaitURL!.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0])) {
+      done.push(plan[index].instruction); index++;
+    }
+    if (plan.length && index >= plan.length && !offline) { finish(true); return; }
 
     // 2) Find the step on the page locally. Look a couple of steps ahead in
     //    case the user already did one (or a page skipped it).
     let match = null as ReturnType<typeof findElement>;
-    let keyStep = false; // a step with nothing to click ("Press Enter")
-    for (let k = index; plan.length && k < Math.min(index + 3, plan.length); k++) {
-      if (!plan[k].target.trim()) { if (k === index) { keyStep = true; break; } continue; }
+    let instructionOnly = false;
+    for (let k = index; k < Math.min(index + 3, plan.length); k++) {
+      if (!plan[k].target) { if (k === index) { instructionOnly = true; break; } continue; }
       const m = findElement(plan[k].target, scan.elements, plan[k].controlKind);
-      if (m) { match = m; if (k !== index) console.info(`GUIDO_PLAN skipped ahead ${index + 1} → ${k + 1}`); index = k; break; }
+      if (m) { match = m; if (k !== index) console.info(`WAYLO_PLAN skipped ahead ${index + 1} → ${k + 1}`); index = k; break; }
     }
     setStepLabel();
     armStuckTimer();
 
-    if (keyStep && plan) {
-      // Nothing to point at: say it and wait for Enter (or a page load / "I did it").
-      lastInstruction = plan[index].instruction;
-      typeChip.hidden = true;
-      navAdvance = true;
-      await toContent({ type: "waitEnter" });
-      say(lastInstruction);
-      console.info(`GUIDO_MATCH step ${index + 1} is instruction-only: "${lastInstruction}"`);
-    } else if (match && plan) {
+    if (instructionOnly) {
+      await showStep(0, plan[index].instruction, index + 1, "");
+    } else if (match) {
       const step = plan[index];
-      lastInstruction = step.instruction;
       const typeText = step.action === "type" ? step.text : "";
-      typeChip.textContent = typeText; typeChip.hidden = !typeText;
-      console.info(`GUIDO_MATCH local step ${index + 1}: "${step.target}" → "${match.best.label}" score=${match.score} alternates=${match.alternates.length}`);
+      console.info(`WAYLO_MATCH local step ${index + 1}: "${step.target}" → "${match.best.label}" score=${match.score} alternates=${match.alternates.length}`);
       if (match.alternates.length) {
+        lastInstruction = step.instruction;
+        typeChip.textContent = typeText; typeChip.hidden = !typeText;
         await whichOne([match.best, ...match.alternates].map((e) => e.n), scan.url, step.instruction, typeText, scan.elements);
       } else {
-        const ok = await toContent<{ ok: boolean }>({ type: "point", n: match.best.n, label: step.instruction, step: index + 1, typeText });
-        if (!ok?.ok) status.textContent = t("lost");
-        say(step.instruction);
+        await showStep(match.best.n, step.instruction, index + 1, typeText);
       }
     } else {
-      // 3) Not on this page as planned: ask the AI for just this step.
+      // 3) Not on this page as planned: re-plan from THIS page (grounded, with what's done)…
       usedFallback = true;
-      const { text, source } = await ask(nextStepPrompt(task, scan.title, scan.url, scan.elements, done, lang()), "nextStep");
-      const step = parseNextStep(text, scan.elements.length);
-      if (!step) { finish(false, t("fail")); return; }
-      if (step.number === 0) { finish(true, step.instruction); return; }
-      lastInstruction = step.instruction;
-      lastSource = source ?? "";
-      step.choices = lookAlikeChoices(step, scan.elements);
-      console.info(`GUIDO_AI step n=${step.number} action=${step.action} choices=[${step.choices}] "${step.instruction}"`);
-      const typeText = step.action === "type" ? step.text ?? "" : "";
-      typeChip.textContent = typeText; typeChip.hidden = !typeText;
-      if (step.choices.length >= 2) await whichOne(step.choices, scan.url, step.instruction, typeText, scan.elements);
-      else {
-        const ok = await toContent<{ ok: boolean }>({ type: "point", n: step.number, label: step.instruction, step: done.length + 1, typeText });
-        if (!ok?.ok) status.textContent = t("lost");
-        say(step.instruction);
+      if (!offline && replans < MAX_REPLANS && done.length) {
+        replans++;
+        console.info(`WAYLO_PLAN re-planning from ${pageHost} (${replans}/${MAX_REPLANS})`);
+        const before = plan;
+        if (!(await fetchPlan(scan, true))) return;
+        if (!offline && plan !== before && plan.length) { busy = false; await nextStep(); return; }
       }
+      // 4) …or let the on-device guide pick the next step.
+      if (searchFinished(scan.url, scan.title)) { finish(true); return; }
+      const local = localNextStep(task, scan.elements, done, lang());
+      if (!local) { finish(false, offline ? t("busy") : t("fail")); return; }
+      showBadge("on_device");
+      console.info(`WAYLO_LOCAL step n=${local.number} action=${local.action} "${local.instruction}"`);
+      await showStep(local.number, local.number ? local.instruction : t("pressEnter"), done.length + 1, local.action === "type" ? local.text : "");
     }
-    status.textContent = status.textContent === t("lost") ? status.textContent : "";
+    if (status.textContent !== t("lost") && status.textContent !== t("offline")) status.textContent = "";
     await saveRun();
   } catch (e) {
-    console.error("GUIDO_AI fn=nextStep source=FAILED", e);
+    console.error("WAYLO nextStep failed", e);
     finish(false, t("fail"));
     status.textContent = "Error: " + String((e as Error)?.message ?? e).slice(0, 160);
   } finally {
     busy = false;
   }
+}
+
+/** The page changed while an instruction-only step was showing: that step is done. */
+function advanceAfterNavigation() {
+  if (!navAdvance) return;
+  navAdvance = false;
+  done.push(lastInstruction || plan?.[index]?.instruction || "page changed");
+  if (plan && index < plan.length && !plan[index].target) index++;
 }
 
 /** "Which one?" — remembered pick first, otherwise numbered circles. */
@@ -406,18 +419,16 @@ async function start(text: string) {
   task = clarifyFor ? `${clarifyFor}. ${typed}` : typed;
   clarifyFor = null;
   taskBox.placeholder = t("placeholder");
-  if (!configured || !model) { say(t("notConfigured")); return; }
-  void startDeviceModel(); // user gesture → allowed to start the Nano download
   safeCard.hidden = true;
   formList.replaceChildren();
   $("formTitle").hidden = true;
   tabId = tabId ?? (await resolveTab());
   try { pageHost = new URL((await chrome.tabs.get(tabId!)).url ?? "").hostname; } catch { pageHost = ""; }
-  void family.logEvent("task_started", task, pageHost, lang(), "none");
   await remember(typed);
   running = true;
   done = [];
   plan = null; index = 0; learned = false; usedFallback = false;
+  navAdvance = false; offline = false; replans = 0; badge.hidden = true; status.textContent = "";
   showGuide(true);
   await saveRun();
   await nextStep();
@@ -425,10 +436,9 @@ async function start(text: string) {
 
 function finish(success: boolean, message?: string) {
   if (running && success) {
-    void family.logEvent("task_completed", task, pageHost, lang(), aiLabel(lastSource));
     void toContent({ type: "celebrate", text: t("celebrate") });
-    // Remember a plan that worked as planned; remember the task for follow-ups.
-    if (plan && plan.length && !learned && !usedFallback) {
+    // Remember a Waylo plan that worked as planned; remember the task for follow-ups.
+    if (plan && plan.length && !learned && !usedFallback && !offline) {
       void chrome.tabs.get(tabId!).then((tab) => rememberPlan(planKey(tab.url ?? "https://" + pageHost, task, lang()), plan!)).catch(() => {});
     }
     if (tabId != null) void chrome.storage.session.set({ [`prev:${tabId}`]: task });
@@ -448,19 +458,11 @@ function finish(success: boolean, message?: string) {
 }
 
 /** "I did it": for clicks the page didn't report (menus, custom widgets). */
-/** The page changed while an instruction-only step was showing: that step is done. */
-function advanceAfterNavigation() {
-  if (!navAdvance) return;
-  navAdvance = false;
-  done.push(lastInstruction || plan?.[index]?.instruction || "page changed");
-  if (plan && index < plan.length) index++;
-}
-
 function markDone() {
-  navAdvance = false;
   if (!running) return;
   clearTimeout(stuckTimer);
   void toContent({ type: "clear" });
+  navAdvance = false;
   done.push(lastInstruction);
   index++;
   void saveRun();
@@ -539,7 +541,6 @@ function showVerdict(v: Verdict) {
   speak([title, v.reason, v.todo].filter(Boolean).join(". "));
   if (v.risk === "danger") {
     void toContent({ type: "warn", text: `${title} · ${v.reason}` });
-    void family.logEvent("scam_warning", "", pageHost, lang(), "none");
   }
 }
 
@@ -565,19 +566,9 @@ $("safe").addEventListener("click", async () => {
     showVerdict({ risk: "danger", reason, todo: t("dangerDo") });
     return;
   }
-  const careful: Verdict | null = local ? { risk: "careful", reason: t("carefulLocal"), todo: "" } : null;
-  if (!model) { showVerdict(careful ?? { risk: "careful", reason: t("unknown"), todo: "" }); return; }
-  void startDeviceModel();
-  cardThinking();
-  try {
-    const { text } = await ask(safetyPrompt(facts, lang()), "safety");
-    const v = parseVerdict(text);
-    // The AI may raise amber to red, never lower it.
-    showVerdict(v?.risk === "danger" ? v : careful ?? v ?? { risk: "careful", reason: t("unknown"), todo: "" });
-  } catch (e) {
-    console.error("GUIDO_AI fn=safety source=FAILED", e);
-    showVerdict(careful ?? { risk: "careful", reason: t("unknown"), todo: "" });
-  }
+  // Everything is checked on this computer: the page never leaves it for this.
+  if (local) { showVerdict({ risk: "careful", reason: t("carefulLocal"), todo: "" }); return; }
+  showVerdict({ risk: "safe", reason: t("noSigns"), todo: t("safeTodo") });
 });
 
 // ── Explain this page (the Android app's "Read this to me", for the web) ──
@@ -587,15 +578,15 @@ $("explain").addEventListener("click", async () => {
   if (!facts) { say(t("noPage")); return; }
   cardThinking();
   if (facts.text.length < 40) { safeCard.textContent = t("explainEmpty"); speak(t("explainEmpty")); return; }
-  if (!model) { safeCard.textContent = t("notConfigured"); return; }
-  void startDeviceModel();
   try {
-    const { text } = await ask(explainPagePrompt(facts.title, facts.url, facts.text, lang()), "explainPage");
-    safeCard.textContent = text.trim();
-    speak(text.trim());
+    const text = await brain.ask(
+      `I am looking at a web page titled "${facts.title}" (${facts.url}). Here is some of its text:\n` +
+      `${facts.text.slice(0, 1500)}\n\nIn 2 or 3 very simple sentences, what is this page for and what can I do here?${inLanguage()}`);
+    safeCard.textContent = text;
+    speak(text);
   } catch (e) {
-    console.error("GUIDO_AI fn=explainPage source=FAILED", e);
-    safeCard.textContent = t("fail");
+    console.error("WAYLO explainPage failed", e);
+    safeCard.textContent = cloudProblem(e) ?? t("busy");
   }
 });
 
@@ -619,37 +610,47 @@ $("form").addEventListener("click", async () => {
   });
   $("formTitle").textContent = t("formTitle");
   $("formTitle").hidden = false;
-  if (!model) return;
-  void startDeviceModel();
   try {
     const title = (await chrome.tabs.get(tabId!)).title ?? "";
-    const { text } = await ask(formPrompt(res.fields, title, lang()), "form");
-    const explained = parseFormExplain(text, res.fields.length);
-    for (const e of explained) {
-      const f = res.fields[e.n - 1];
-      items[e.n - 1].textContent = `${f.label || f.placeholder || f.type}: ${e.explain}`;
-    }
-    speak(explained.map((e) => e.explain).join(" "));
+    const list = res.fields.slice(0, 12).map((f) => `${f.n}. ${f.label || f.placeholder || f.type} (${f.type})`).join("; ");
+    const text = await brain.ask(
+      `A form on the web page "${title}" asks for: ${list}. In 2 or 3 short, simple sentences, tell me what to fill in. ` +
+      `If it asks for an OTP, PIN, CVV or password, warn me to only type it on my own bank's real website and never share it.${inLanguage()}`);
+    cardThinking();
+    safeCard.textContent = text;
+    speak(text);
   } catch (e) {
-    console.error("GUIDO_AI fn=form source=FAILED", e);
+    console.error("WAYLO form failed", e);
   }
 });
 
-// ── Family link ──────────────────────────────────────────────────────────
-async function renderFamily() {
-  const linked = await family.linkedFamily();
-  $("familyStatus").textContent = linked ? t("linked") : "";
-  $("unlink").hidden = !linked;
+// ── Waylo server (settings) ──────────────────────────────────────────────
+async function renderServer() {
+  const which = await brain.current();
+  ($("brain") as HTMLSelectElement).value = which;
+  $("serverRow").hidden = which !== "waylo";
+  ($("server") as HTMLInputElement).value = await waylo.backendUrl();
+  const ok = await brain.health();
+  $("serverStatus").textContent = which === "firebase" ? (ok ? t("fbOk") : t("fbBad")) : ok ? t("serverOk") : t("serverBad");
 }
-$("link").addEventListener("click", async () => {
-  if (!firebaseApp) { $("familyStatus").textContent = t("notConfigured"); return; }
-  const err = await family.join(($("code") as HTMLInputElement).value);
-  if (err) $("familyStatus").textContent = t(err); else { ($("code") as HTMLInputElement).value = ""; void renderFamily(); }
+$("brain").addEventListener("change", async () => {
+  await chrome.storage.local.set({ brain: ($("brain") as HTMLSelectElement).value === "waylo" ? "waylo" : "firebase" });
+  void renderServer();
+  void brain.warmUp(onNanoProgress); // a user action: Chrome allows the Gemini Nano download now
 });
-$("unlink").addEventListener("click", async () => { await family.unlink(); void renderFamily(); });
+/** Gemini Nano download progress (Firebase brain only). */
+function onNanoProgress(pct: number) {
+  status.textContent = pct >= 100 ? "" : `${t("nanoDl")} ${pct}%`;
+}
+$("saveServer").addEventListener("click", async () => {
+  const v = ($("server") as HTMLInputElement).value.trim();
+  if (v && /^https?:\/\//.test(v)) await chrome.storage.local.set({ backend: v });
+  else await chrome.storage.local.remove("backend");
+  void renderServer();
+});
 
 // ── Buttons, keys, settings ──────────────────────────────────────────────
-goBtn.addEventListener("click", () => void start(taskBox.value));
+goBtn.addEventListener("click", () => { void brain.warmUp(onNanoProgress); void start(taskBox.value); });
 taskBox.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void start(taskBox.value); }
 });
@@ -685,6 +686,11 @@ chrome.runtime.onMessage.addListener((msg: FromContent, sender) => {
   navAdvance = false;
   done.push(lastInstruction || label);
   index++;
+  // They typed AND pressed Enter in one go: the planned "Press Enter" step is already done.
+  if (msg.via === "enter" && msg.n > 0 && plan?.[index] && !plan[index].target.trim() && /enter|return/i.test(plan[index].instruction)) {
+    done.push(plan[index].instruction);
+    index++;
+  }
   void saveRun(); // before the page navigates away and takes this widget with it
   scheduleNext(1200);
 });
@@ -700,21 +706,21 @@ if (!WIDGET) {
 
 // ── Start up ─────────────────────────────────────────────────────────────
 void (async () => {
-  initFirebase();
   tabId = await resolveTab();
   const v = await chrome.storage.local.get(["lang", "sound", "slow"]);
   if (v.lang) langSel.value = v.lang as string;
   if (v.sound === false) soundBox.checked = false;
   if (v.slow === true) slowBox.checked = true;
   applyLanguage();
-  void renderFamily();
+  void renderServer();
   // Resume a task that was running when the page navigated.
   if (tabId != null) {
     const saved = (await chrome.storage.session.get(runKey()))[runKey()] as Run | undefined;
     if (saved?.running) {
       task = saved.task; done = saved.done; running = true;
       plan = saved.plan ?? null; index = saved.index ?? 0; learned = !!saved.learned; usedFallback = !!saved.fallback;
-      navAdvance = !!saved.navAdvance;
+      navAdvance = !!saved.navAdvance; offline = !!saved.offline; replans = saved.replans ?? 0;
+      if (saved.source) showBadge(saved.source);
       advanceAfterNavigation(); // the page we were waiting for has loaded
       showGuide(true);
       setStepLabel();

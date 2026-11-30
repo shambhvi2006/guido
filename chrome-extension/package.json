@@ -1,14 +1,14 @@
 {
-  "name": "waylo-hybrid-chrome",
-  "version": "0.1.0",
+  "name": "waylo-chrome",
+  "version": "0.3.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Guido for Chrome: points at the next thing to click, speaks it in English, Hindi or Punjabi. Firebase AI Logic hybrid (Gemini Nano on-device, cloud fallback).",
+  "description": "Waylo for Chrome: points at the next thing to click on any website and says it out loud (English, Hindi, Punjabi). Plans with the Waylo backend; works offline for simple tasks. Based on Guido's extension (Apache-2.0).",
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "esbuild test/*.test.ts --bundle --platform=node --outdir=.test --out-extension:.js=.mjs --format=esm --external:firebase --log-level=warning && node --test .test/*.mjs",
-    "e2e": "GUIDO_FIREBASE_CONFIG=e2e/firebase-config.fake.ts npm run build && node e2e/run.mjs"
+    "test": "esbuild test/*.test.ts --bundle --platform=node --outdir=.test --out-extension:.js=.mjs --format=esm --log-level=warning && node --test .test/*.mjs",
+    "e2e": "npm run build && node e2e/run.mjs"
   },
   "dependencies": {
     "firebase": "13.2.0"

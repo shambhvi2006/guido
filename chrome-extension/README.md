@@ -1,102 +1,97 @@
-# Guido for Chrome (Guido Hybrid)
+# Waylo for Chrome
 
-Guido is a hackathon rebuild of an earlier prototype called Waylo (Shambhvi Sharma and Yash). The extension was written during the hackathon. Its planning and matching logic is a TypeScript port of Yash's Waylo macOS app:
-- `src/matcher.ts` comes from its ElementFinder.
-- Plan once, clarifying questions, follow-ups and learned plans come from its guidance engine.
+Waylo's on-screen guidance for any website. Type (or say) what you want to do, and Waylo puts a red dot on the
+exact thing to click or type into. It says the step out loud in English, Hindi or Punjabi, and moves on when you do it.
 
-A Manifest V3 extension that shows a small Guido card on the page. You type what you want to do; Guido puts a red dot on the next thing to click and says the step out loud in **English, Hindi or Punjabi**. When you click it, Guido looks at the page again and gives the next step.
+It uses the **same brain as the Waylo Mac app**: the extension sends the page's visible controls to the Waylo
+backend's `POST /plan`, which is web-aware. It reads the `Current web page:` line and starts from where you already
+are. Each step is then found on the page **locally**, with no more AI calls.
 
-AI runs through **Firebase AI Logic hybrid inference**: Gemini Nano inside Chrome when it's available (`InferenceMode.PREFER_ON_DEVICE`), the cloud model otherwise. The badge shows where it ran: "🔒 On your computer", "☁️ Cloud help" or "⚡ Remembered" (a "Which one?" choice you made before).
+> Built on **Guido**'s Chrome extension by Shambhvi ([shambhvi2006/guido](https://github.com/shambhvi2006/guido),
+> Apache-2.0, see `LICENSE-GUIDO-APACHE-2.0`). Guido used Firebase AI Logic; this version plans with the Waylo backend
+> and drops the Firebase, App Check and family-feed parts.
 
-## How it works for the user
+## What it does
 
-Click the **Guido icon** in the toolbar (or press **Alt+G**). A small, plain **Guido card** (300 px wide) appears at the bottom right of the page. There's no side panel. Drag it by its top bar, shrink it to a small dot button with **–**, close it with **×**. It comes back by itself when the page changes.
+- **Guidance:** plan once with Waylo, match each step on the page, point at it, speak it, and advance on your click
+  or your typing.
+  - It looks ahead a few steps if you've already done one.
+  - It keeps going across page loads.
+  - It asks **"Which one?"** when two controls look alike, and remembers your pick.
+- **Remembered plans:** a task that worked on a site is replayed next time with no server call (badge: *Remembered*).
+- **Clarifying questions:** a vague task ("send it") makes Waylo ask what you mean first.
+- **Works when the cloud doesn't:**
+  - If Waylo's AI is out of quota, the extension retries Waylo's shared plan cache.
+  - If that also fails, an on-device guide (`localguide.ts`) handles simple tasks, such as searches and clicking
+    an obvious link (badge: *On your computer*).
+- **Polarity guard:** a cached plan that says the opposite of your request (light vs dark, on vs off…) is refused.
+- **🛡️ Is this page safe?** Checked entirely on this computer: scam phrases, brand/domain mismatch ("SBI" on a
+  non-SBI domain), card + CVV on unknown sites, and OTP requests on non-bank domains. Dangerous pages get a red bar.
+- **📝 Explain this form / 📖 Explain this page:** a short, plain answer from Waylo's `/qa`. Password fields and
+  typed values are never read.
+- Voice input, an Alt+G shortcut, a floating card or the side panel, and Esc to stop.
+- **Optional Gemini brain:** Settings → AI → *Gemini via Firebase*. It plans with Firebase AI Logic hybrid inference: Gemini Nano in Chrome when available (badge: *On your computer*), cloud Gemini otherwise (badge: *Gemini cloud*), protected by App Check. Waylo stays the default.
+  - It needs `src/firebase-config.ts` (git-ignored; copy `src/firebase-config.example.ts` and fill it in).
+  - Without that file, the build still works and this option says Gemini isn't set up.
 
-1. Pick a language at the top (English · हिंदी · ਪੰਜਾਬੀ).
-2. Type (or use the mic) what you want and press **Go**. Your recent tasks on this site appear as links.
-3. A red dot and outline mark the next thing to click, with a small label: "3. Click the Search button." For typing steps the label shows exactly what to type. Guido also says it out loud (Settings → Sound to turn off).
-4. Just do it. Guido notices on its own when you:
-   - click the thing (even on sites that block click events)
-   - click into a box it pointed at
-   - type the words it showed, with or without pressing Enter
-   - or the page address changes
+## What leaves your computer
 
-   **I did it** moves on if something wasn't noticed; **Repeat** says it again; **Stop** or **Esc** stops.
-5. When the task is done, a small "Done" note appears and Guido asks "Anything else?".
+Only these are sent to the Waylo server:
+- the task text
+- the page title and URL
+- the **labels** of visible buttons, links and fields
 
-While guiding, the card shrinks to just the current step. It moves to the other side of the screen if it would cover the thing you need to click.
+Never sent: what you typed, password fields, or screenshots. The scam check sends nothing.
 
-## How a task runs (plan once, match locally)
-
-1. **One AI call plans the whole task** from the current page: a list of steps, each naming its target's visible label and kind (button, link, field…). If the task is too vague, the AI asks one short question instead, and your answer is added to the task.
-2. **Each step is found on the page locally** by text scoring (`matcher.ts`). Whole words beat substrings, the right kind of control wins, British and American spellings match, and when a dialog is open only the dialog counts. Guido looks a couple of steps ahead in case one was already done.
-3. **The AI is asked again only when a step can't be found** on the page as planned.
-4. **A plan that worked is remembered** per site, task and language, so next time there's no AI call at all (badge: Remembered).
-5. **Follow-ups:** after a task, the next task on the same tab tells the AI what you just did, so "now open the second one" makes sense.
-
-## Features
-
-- **Step-by-step help** on any page, across page loads.
-- **Languages:** English, Hindi, Punjabi for every button, message and spoken line. Hindi/Punjabi are machine-translated.
-- **Which one?** Numbered circles only when 2–4 options really look alike; your pick is remembered per site + step (⚡ Remembered).
-- **🛡️ Is this safe?** An offline check (no AI) with the same rules as the Android app (`../shared/scam-rules.json`) plus website red flags:
-  - a bank or brand name (SBI, HDFC, Aadhaar…) on a website that isn't theirs
-  - card number + CVV on a site Guido doesn't recognise
-  - an OTP request on a non-bank website
-
-  Then the model looks at the URL and visible text. The result is a short note marked green, amber or red, spoken; dangerous pages also get a red bar across the top. The AI can raise amber to red, never lower it.
-- **📝 Explain form:** lists the visible form fields; the model explains each one in a sentence; click an item to put the dot on that field.
-- **📖 Explain page:** a short, simple summary of the page, spoken (the web version of the Android app's "Read this to me").
-- **From the Mac app:** Alt+G shortcut, mic input, recent tasks, Esc to stop, "Anything else?" after a task.
-- **⚙️ Settings:** sound on/off, speak slowly, family link, "Open as side panel" (the old panel is still there if you prefer it).
-- **👪 Family:** type the 6-digit code from Guido on your phone; the computer joins the same family feed. Fails silently if Firestore isn't set up.
-
-## Privacy
-
-- **Passwords are never read**: `input[type=password]` is skipped everywhere.
-- **What you type into forms never leaves the page.** Only labels, hints, field types and the page's visible text (max 4,000 characters, text inside inputs/textareas/editable areas skipped) go to the model.
-- The family feed gets only the event type, your task text (long numbers masked as ••••), the site name, the language and where the AI ran. Never page text or screenshots.
-
-## Build
+## Build and test
 
 ```bash
 npm install
-cp src/firebase-config.example.ts src/firebase-config.ts   # then fill in your Firebase web config
 npm run build        # → dist/
 npm run typecheck
-npm test             # prompts, safety rules, form helper, pick memory, family helpers
-npm run e2e          # optional: real Chromium run with fake AI answers (downloads ~80 MB Chrome for Testing once); screenshots in e2e/shots/
+npm test             # 36 unit tests: plan mapping, page snapshot, polarity guard, offline guide, scam rules, matcher
+npm run e2e          # 19 end-to-end checks in your installed Chrome (throwaway profile, fake Waylo backend)
+node e2e/real.mjs    # live smoke test: real Waylo backend + real Wikipedia
+node e2e/live.mjs https://www.youtube.com "search for cooking videos"   # real site, followed step by step (BRAIN=firebase for Gemini)
+E2E_PORT=8790 npm run e2e   # if port 8765 is taken
 ```
 
-Without `src/firebase-config.ts` the build still works and the panel says "AI help isn't set up yet."
+`npm run e2e` loads the extension into Google Chrome through the DevTools protocol (`Extensions.loadUnpacked` with
+`--enable-unsafe-extension-debugging`), because branded Chrome ignores `--load-extension`. Set `CHROME_PATH` to use
+another Chrome or Chromium. Screenshots go to `e2e/shots/`.
 
-## Load it (unpacked)
+## Load it
 
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and pick the `dist/` folder.
-4. Pin Guido (🧩 → 📌) and click its icon: the Guido card appears on the page. (Chrome's own pages like `chrome://…` and the Web Store don't allow extensions.)
+1. `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → pick `dist/`.
+2. Pin Waylo (🧩 → 📌), open any website, and click the icon or press **Alt+G**.
 
-## Turn on Gemini Nano (on-device)
+## Settings
 
-Needs desktop Chrome **139 or newer** and Firebase JS SDK **12.5+** (this uses 13.2.0).
+⚙️ **Waylo server** defaults to the Waylo EC2 backend (`http://13.234.152.35:3000`). Change it to point at a local
+backend (`http://localhost:3000`). The status line says whether the server is reachable.
 
-1. Open `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` and set it to **Enabled**. Restart Chrome.
-2. The first time you press **Go** (or a tool), Guido calls `initializeDeviceModel()` (it has to happen on a click) and the model starts downloading; progress shows under the result box. Until the download finishes, answers come from the cloud.
-3. To check it yourself, open DevTools on any page and run `await LanguageModel.availability()`. You want `"available"`.
+## How it fits together
 
-## App Check (debug)
+| File | Job |
+|---|---|
+| `src/sidepanel.ts` | Card logic: task → plan → match → point → advance; safety, form and page tools; settings |
+| `src/waylo.ts` | Waylo backend client: page snapshot, `/plan` + cache fallback, Waylo→page step mapping, polarity guard, `/qa` |
+| `src/localguide.ts` | On-device next-step picker (no AI) |
+| `src/matcher.ts` | Finds a planned target among the page's controls (port of Waylo's ElementFinder) |
+| `src/content.ts` | Lists visible controls (numbered), draws the dot, ring and "Which one?" circles, reports clicks and typing |
+| `src/background.ts` | Toolbar icon / Alt+G, widget state per tab, and the **backend relay** |
+| `src/safety.ts` + `shared/scam-rules.json` | Local scam rules (shared with the Android app) |
 
-The Guido app sets `self.FIREBASE_APPCHECK_DEBUG_TOKEN` before `initializeAppCheck`. The floating card and the side panel are the same extension page, so they share one debug token. To see it: right-click inside the Guido card → **Inspect**, and in the Console pick the **Guido** frame from the context dropdown (top left), or open the side panel and Inspect it. Copy the debug token it prints, and add it in **Firebase console → App Check → Apps → Manage debug tokens**. To keep the same token between reinstalls, put it in `appCheckDebugToken` in `src/firebase-config.ts`.
+**Why the backend relay:** the card is an extension frame inside the page. On `https://` sites Chrome blocks its
+requests to the `http://` backend as mixed content, so all Waylo calls go through the background service worker.
 
-## How it works
+**How Waylo plans are mapped onto page steps:**
+- "click the field" + "type X" → one typing step on that field
+- "Press Return" and "go to site.com" → instruction-only steps, which complete when the page loads
+- Mac-only steps (Dock, Spotlight, "open Chrome") → dropped
 
-- `src/content.ts` lists visible buttons, links, inputs, selects and `role=button/link/...` elements as a numbered list (text / aria-label / placeholder), draws the dot and ring, or numbered circles when the model isn't sure ("Which one?"), and reports the click.
-- `src/sidepanel.ts` sends the task and the numbered list to the model, which answers `{"number": N, "choices": [...], "instruction": "..."}` in the chosen language, then speaks it with `speechSynthesis` (`en-IN` / `hi-IN` / `pa-IN`).
-- `src/safety.ts` is the page check; `src/family.ts` the caregiver feed.
-- `src/widget-host.ts` draws the floating card/bubble on the page (closed shadow DOM, iframe of `sidepanel.html?mode=widget`); `src/background.ts` handles the icon and Alt+G and remembers per tab whether the card is open.
-- Logs to look for in the Guido frame's console: `GUIDO_AI`, `GUIDO_SAFE`, `GUIDO_FAMILY`, `GUIDO_LANG`, `GUIDO_APPCHECK`.
+Logs to look for in the card's console: `WAYLO_PLAN`, `WAYLO_MATCH`, `WAYLO_LOCAL`, `WAYLO_CLOUD`.
 
-Hindi and Punjabi UI text is machine-translated; please have a native speaker check it.
+The Hindi and Punjabi UI text is machine-translated. Please have a native speaker check it.
 
-License: Apache-2.0 (see `../LICENSE`).
+License: Apache-2.0 (inherited from Guido).

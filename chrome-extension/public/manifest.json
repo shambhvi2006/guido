@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Guido",
-  "version": "0.2.0",
-  "description": "Guido points at the next thing to click and says it out loud — in English, Hindi or Punjabi. Checks pages for scams and explains forms.",
-  "minimum_chrome_version": "139",
+  "name": "Waylo",
+  "version": "0.3.0",
+  "description": "Waylo points at the next thing to click on any website and says it out loud — in English, Hindi or Punjabi. Checks pages for scams and explains forms.",
+  "minimum_chrome_version": "116",
   "permissions": [
     "sidePanel",
     "tabs",
@@ -14,7 +14,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Guido (Alt+G)",
+    "default_title": "Waylo (Alt+G)",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -52,7 +52,7 @@
         "default": "Alt+G",
         "mac": "Alt+G"
       },
-      "description": "Open or close Guido on this page"
+      "description": "Open or close Waylo on this page"
     }
   },
   "web_accessible_resources": [

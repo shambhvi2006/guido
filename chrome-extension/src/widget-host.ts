@@ -69,8 +69,8 @@ function render() {
   if (state === "min") {
     const b = document.createElement("button");
     b.className = "bubble";
-    b.title = "Open Guido";
-    b.setAttribute("aria-label", "Open Guido");
+    b.title = "Open Waylo";
+    b.setAttribute("aria-label", "Open Waylo");
     b.addEventListener("click", () => setState("open"));
     w.appendChild(b);
   } else {
@@ -78,9 +78,9 @@ function render() {
     card.className = "card";
     const bar = document.createElement("div");
     bar.className = "bar";
-    bar.innerHTML = `<span class="logo"></span><span class="title">Guido</span>`;
+    bar.innerHTML = `<span class="logo"></span><span class="title">Waylo</span>`;
     const min = Object.assign(document.createElement("button"), { className: "btn", textContent: "–", title: "Make small" });
-    const close = Object.assign(document.createElement("button"), { className: "btn", textContent: "×", title: "Close Guido" });
+    const close = Object.assign(document.createElement("button"), { className: "btn", textContent: "×", title: "Close Waylo" });
     min.addEventListener("click", () => setState("min"));
     close.addEventListener("click", () => setState("closed"));
     bar.append(min, close);
@@ -89,7 +89,7 @@ function render() {
     frame.src = chrome.runtime.getURL("sidepanel.html?mode=widget" + (focusOnOpen ? "&focus=1" : ""));
     focusOnOpen = false;
     frame.allow = "microphone";
-    frame.title = "Guido";
+    frame.title = "Waylo";
     setFrameHeight(frame);
     card.append(bar, frame);
     w.appendChild(card);

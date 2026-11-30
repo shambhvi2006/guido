@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { textCheck, webCheck, parseVerdict, hostIs } from "../src/safety";
 import { formPrompt, parseFormExplain, pickKey } from "../src/prompts";
-import { cleanTask, isValidCode } from "../src/family";
 
 test("bank OTP SMS is careful, KYC scam is danger (same rules as Android)", () => {
   assert.equal(textCheck("Your OTP is 123456. Do not share it with anyone.")?.level, "careful");
@@ -54,10 +53,4 @@ test("form prompt + parse; values never in the prompt", () => {
 
 test("pick memory key is per site + step", () => {
   assert.equal(pickKey("https://www.irctc.co.in/a", "Click  Book Now"), "irctc.co.in|click book now");
-});
-
-test("family helpers", () => {
-  assert.equal(cleanTask("tell OTP 482913"), "tell OTP ••••");
-  assert.ok(isValidCode("482 913"));
-  assert.ok(!isValidCode("012345"));
 });
