@@ -50,6 +50,8 @@ for (let step = 1; step <= MAX; step++) {
   if (/anything else/i.test(`${s.text} ${s.status}`) || !s.guiding || s.text === last) break;
   last = s.text;
   if (process.env.WATCH) continue; // only show the first step
+  // Never perform an irreversible final action (e.g. actually creating an API key): stop pointed at it.
+  if (process.env.STOP_AT && new RegExp(process.env.STOP_AT, "i").test(s.text)) { console.log("(stopping before this step: STOP_AT)"); break; }
   if (r) { await page.mouse.click(r.x, r.y); if (s.type) { await page.waitForTimeout(300); await page.keyboard.type(s.type, { delay: 40 }); } }
   else if (/press (the )?(return|enter)/i.test(s.text)) await page.keyboard.press("Enter");
   else await f()?.click("#did").catch(() => {});
