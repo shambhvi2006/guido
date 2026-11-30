@@ -1,97 +1,110 @@
-# Waylo for Chrome
+# Waylo for Chrome (Guido)
 
-Waylo's on-screen guidance for any website. Type (or say) what you want to do, and Waylo puts a red dot on the
-exact thing to click or type into. It says the step out loud in English, Hindi or Punjabi, and moves on when you do it.
+A Chrome extension that guides people who find the web confusing, such as older adults and first-time users. Type
+or say what you want to do. Waylo puts a red dot on the **exact** thing to click or type into, says the step out
+loud in English, Hindi or Punjabi, and moves on when you do it. It also warns you about scam pages.
 
-It uses the **same brain as the Waylo Mac app**: the extension sends the page's visible controls to the Waylo
-backend's `POST /plan`, which is web-aware. It reads the `Current web page:` line and starts from where you already
-are. Each step is then found on the page **locally**, with no more AI calls.
+**AI: Firebase AI Logic hybrid inference.** Gemini Nano runs on-device in Chrome when available, and Gemini runs in
+the cloud when it isn't. Requests are protected by **App Check**. The calls are in
+[`src/firebase-brain.ts`](src/firebase-brain.ts): `getAI()` → `getGenerativeModel()` → `generateContent()`.
 
-> Built on **Guido**'s Chrome extension by Shambhvi ([shambhvi2006/guido](https://github.com/shambhvi2006/guido),
-> Apache-2.0, see `LICENSE-GUIDO-APACHE-2.0`). Guido used Firebase AI Logic; this version plans with the Waylo backend
-> and drops the Firebase, App Check and family-feed parts.
+Part of **Guido** (this repo), with the Android app in `../android`. Demo video: see the Devpost entry.
+
+## Hybrid inference: one SDK, three modes, each picked for the job
+
+| Job | Firebase AI Logic mode | Why |
+|---|---|---|
+| Planning a task on everyday pages | `InferenceMode.PREFER_ON_DEVICE` | Gemini Nano in Chrome: free, private, fast on small pages; falls back to cloud Gemini when Nano isn't on the device |
+| Planning on big app UIs (Google Sheets, Docs, AI Studio, or any page with more than 60 controls) | `InferenceMode.PREFER_IN_CLOUD` | The small on-device model is slow and loses track with 100+ controls; cloud Gemini plans in about 3 s, with Nano as the fallback |
+| **"Is this page safe?"** (scam check) | `InferenceMode.ONLY_ON_DEVICE` | The page's text is private, so it is **never sent to the cloud**. Nano may raise a local-rules warning to red, never lower it |
+| Explain this page / form | `PREFER_ON_DEVICE` | Short answers in plain words |
+
+The routing rule is `routeFor()` in [`src/prompts.ts`](src/prompts.ts). The card's badge shows where each answer
+ran: **On your computer** (Nano), **Gemini cloud**, or **Remembered** (no AI call at all).
+
+**Plan once, match locally.** One AI call plans the whole task. Each step is then found on the live page by a local
+matcher ([`src/matcher.ts`](src/matcher.ts), a port of Waylo's ElementFinder). The AI is asked again only if a step
+can't be found. A task that worked is remembered per site, so the next run makes **zero** AI calls.
+
+## Verified live (real Gemini via Firebase AI Logic, real sites)
+
+- **Google Sheets**, "make a pie chart of my expenses": Insert → Chart → Chart type → Pie chart, and the chart is
+  created (cloud route, one ~3.7 s plan).
+- **Google AI Studio**, "get a Gemini API key": Get API key → Create API key.
+- **Scam page** (`e2e/site/power-bill.html`, an electricity-cut scam the fixed rules don't know): Gemini Nano flags
+  it **on-device**, and nothing is sent.
+- Wikipedia, YouTube and Google Maps tasks (see `HANDOFF.md`).
 
 ## What it does
 
-- **Guidance:** plan once with Waylo, match each step on the page, point at it, speak it, and advance on your click
-  or your typing.
-  - It looks ahead a few steps if you've already done one.
-  - It keeps going across page loads.
-  - It asks **"Which one?"** when two controls look alike, and remembers your pick.
-- **Remembered plans:** a task that worked on a site is replayed next time with no server call (badge: *Remembered*).
-- **Clarifying questions:** a vague task ("send it") makes Waylo ask what you mean first.
-- **Works when the cloud doesn't:**
-  - If Waylo's AI is out of quota, the extension retries Waylo's shared plan cache.
-  - If that also fails, an on-device guide (`localguide.ts`) handles simple tasks, such as searches and clicking
-    an obvious link (badge: *On your computer*).
-- **Polarity guard:** a cached plan that says the opposite of your request (light vs dark, on vs off…) is refused.
-- **🛡️ Is this page safe?** Checked entirely on this computer: scam phrases, brand/domain mismatch ("SBI" on a
-  non-SBI domain), card + CVV on unknown sites, and OTP requests on non-bank domains. Dangerous pages get a red bar.
-- **📝 Explain this form / 📖 Explain this page:** a short, plain answer from Waylo's `/qa`. Password fields and
-  typed values are never read.
-- Voice input, an Alt+G shortcut, a floating card or the side panel, and Esc to stop.
-- **Optional Gemini brain:** Settings → AI → *Gemini via Firebase*. It plans with Firebase AI Logic hybrid inference: Gemini Nano in Chrome when available (badge: *On your computer*), cloud Gemini otherwise (badge: *Gemini cloud*), protected by App Check. Waylo stays the default.
-  - It needs `src/firebase-config.ts` (git-ignored; copy `src/firebase-config.example.ts` and fill it in).
-  - Without that file, the build still works and this option says Gemini isn't set up.
+- **Guidance:** a dot, a ring and a spoken bubble on the exact control, advancing on your click, typing or Enter.
+  - It works across page loads and single-page apps.
+  - It shows **"Which one?"** for look-alike buttons and remembers your pick.
+  - It handles Google Sheets/Docs menus and pickers, which are rendered at the end of the page and are listed first.
+- **Clarifying questions** when a task is vague ("send it" → "What do you want to send, and to whom?").
+- **🛡️ Is this page safe?** Local rules run first (scam phrases, brand/domain mismatch, card + CVV on unknown sites,
+  OTP on non-bank domains; the rules are shared with the Android app in `../shared/scam-rules.json`). Then Gemini Nano
+  checks on-device. Dangerous pages get a red bar.
+- **📝 Explain this form / 📖 Explain this page.** Password fields and typed values are never read.
+- **Offline guide** (`src/localguide.ts`): if no AI is reachable, simple tasks such as searches and obvious links still
+  work, in EN/HI/PA.
+- Voice input, Alt+G, a floating card or the side panel, Esc to stop, and an English / हिंदी / ਪੰਜਾਬੀ UI.
+- Optional second planner: Settings → AI → **Waylo server**, the Waylo backend. It isn't used unless chosen.
 
 ## What leaves your computer
 
-Only these are sent to the Waylo server:
-- the task text
-- the page title and URL
-- the **labels** of visible buttons, links and fields
+- **Scam check:** nothing (local rules + Gemini Nano on-device only).
+- **Planning:** the task text, the page title and URL, and the **labels** of visible buttons, links and fields. With
+  Gemini Nano, these stay on the device.
+- **Never sent:** what you typed, password fields, or screenshots.
 
-Never sent: what you typed, password fields, or screenshots. The scam check sends nothing.
-
-## Build and test
+## Build and run
 
 ```bash
 npm install
-npm run build        # → dist/
-npm run typecheck
-npm test             # 36 unit tests: plan mapping, page snapshot, polarity guard, offline guide, scam rules, matcher
-npm run e2e          # 19 end-to-end checks in your installed Chrome (throwaway profile, fake Waylo backend)
-node e2e/real.mjs    # live smoke test: real Waylo backend + real Wikipedia
-node e2e/live.mjs https://www.youtube.com "search for cooking videos"   # real site, followed step by step (BRAIN=firebase for Gemini)
-E2E_PORT=8790 npm run e2e   # if port 8765 is taken
+cp src/firebase-config.example.ts src/firebase-config.ts   # fill in your Firebase web app config (git-ignored)
+npm run build        # → dist/   (warns loudly if the Firebase config is missing)
 ```
 
-`npm run e2e` loads the extension into Google Chrome through the DevTools protocol (`Extensions.loadUnpacked` with
-`--enable-unsafe-extension-debugging`), because branded Chrome ignores `--load-extension`. Set `CHROME_PATH` to use
-another Chrome or Chromium. Screenshots go to `e2e/shots/`.
+1. Load it: `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → pick `dist/`. Pin Waylo, open any
+   website, and press **Alt+G**.
+2. **App Check:** set `appCheckDebugToken` in `firebase-config.ts` to a token you registered in the Firebase console
+   (App Check → Apps → your web app → Manage debug tokens). Or leave it `true`, and the SDK prints a fresh one in the
+   card's DevTools console (right-click the card → Inspect).
+3. **Gemini Nano (on-device):** needs Chrome 138+ on a supported computer.
+   - Check with `await LanguageModel.availability()` in DevTools; you want `"available"`.
+   - The first click on Go starts the model download. Until it finishes, answers come from the cloud.
+   - `node e2e/nano-download.mjs` starts and monitors the download in a test profile.
 
-## Load it
+## Test
 
-1. `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → pick `dist/`.
-2. Pin Waylo (🧩 → 📌), open any website, and click the icon or press **Alt+G**.
+```bash
+npm test             # 41 unit tests: prompts/parsing, hybrid routing, plan mapping, matcher, scam rules, offline guide
+npm run e2e          # 19 end-to-end checks in your installed Chrome (throwaway profile, fake backend)
+BRAIN=firebase node e2e/live.mjs https://en.wikipedia.org "search for the Taj Mahal"   # real Gemini on a real site
+```
 
-## Settings
-
-⚙️ **Waylo server** defaults to the Waylo EC2 backend (`http://13.234.152.35:3000`). Change it to point at a local
-backend (`http://localhost:3000`). The status line says whether the server is reachable.
+The e2e scripts load the extension through Chrome's DevTools protocol (`Extensions.loadUnpacked` with
+`--enable-unsafe-extension-debugging`), because branded Chrome ignores `--load-extension`.
+- `e2e/drive.mjs` plays the user in a signed-in test Chrome (`STOP_AT` stops before irreversible final steps).
+- `e2e/record-demo.mjs` records the demo video.
 
 ## How it fits together
 
 | File | Job |
 |---|---|
+| `src/firebase-brain.ts` | **Firebase AI Logic**: App Check, `PREFER_ON_DEVICE` / `PREFER_IN_CLOUD` / `ONLY_ON_DEVICE` models, Nano warm-up |
+| `src/brain.ts` | One interface over the brains (Gemini via Firebase by default, Waylo server optional) |
 | `src/sidepanel.ts` | Card logic: task → plan → match → point → advance; safety, form and page tools; settings |
-| `src/waylo.ts` | Waylo backend client: page snapshot, `/plan` + cache fallback, Waylo→page step mapping, polarity guard, `/qa` |
-| `src/localguide.ts` | On-device next-step picker (no AI) |
-| `src/matcher.ts` | Finds a planned target among the page's controls (port of Waylo's ElementFinder) |
-| `src/content.ts` | Lists visible controls (numbered), draws the dot, ring and "Which one?" circles, reports clicks and typing |
-| `src/background.ts` | Toolbar icon / Alt+G, widget state per tab, and the **backend relay** |
-| `src/safety.ts` + `shared/scam-rules.json` | Local scam rules (shared with the Android app) |
+| `src/prompts.ts` | Prompts, plan parsing (loop trimming, "Press Enter" steps), site hints, `routeFor()`, UI strings |
+| `src/matcher.ts` | Finds a planned target among the page's controls |
+| `src/content.ts` | Lists visible controls (open menus first), draws the dot/ring, reports clicks/typing/Enter |
+| `src/widget-host.ts` | The floating card (iframe with `allow="microphone; language-model"`, so Nano works inside pages) |
+| `src/localguide.ts`, `src/safety.ts` | Offline guide; local scam rules |
 
-**Why the backend relay:** the card is an extension frame inside the page. On `https://` sites Chrome blocks its
-requests to the `http://` backend as mixed content, so all Waylo calls go through the background service worker.
-
-**How Waylo plans are mapped onto page steps:**
-- "click the field" + "type X" → one typing step on that field
-- "Press Return" and "go to site.com" → instruction-only steps, which complete when the page loads
-- Mac-only steps (Dock, Spotlight, "open Chrome") → dropped
-
-Logs to look for in the card's console: `WAYLO_PLAN`, `WAYLO_MATCH`, `WAYLO_LOCAL`, `WAYLO_CLOUD`.
+Logs in the card's console: `WAYLO_FIREBASE` (shows `route=` and `source=on_device|cloud`), `WAYLO_PLAN`,
+`WAYLO_MATCH`, `GUIDO_SAFE`.
 
 The Hindi and Punjabi UI text is machine-translated. Please have a native speaker check it.
 
-License: Apache-2.0 (inherited from Guido).
+License: Apache-2.0 (see `../LICENSE`).

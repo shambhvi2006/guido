@@ -51,7 +51,7 @@ async function overlay() {
       Object.assign(c.style, { position: "fixed", zIndex: 2147483647, pointerEvents: "none" });
       document.documentElement.appendChild(c);
       const cap = document.createElement("div"); cap.id = "__rec_cap";
-      Object.assign(cap.style, { position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: "22px", maxWidth: "820px", whiteSpace: "nowrap", zIndex: 2147483646, pointerEvents: "none",
+      Object.assign(cap.style, { position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: "22px", maxWidth: "640px", textAlign: "center", zIndex: 2147483646, pointerEvents: "none",
         font: "600 21px/1.3 -apple-system,system-ui,sans-serif", color: "#fff", background: "rgba(20,18,40,.9)", padding: "13px 20px",
         borderRadius: "14px", boxShadow: "0 8px 30px rgba(0,0,0,.35)", borderLeft: "5px solid #ff5a36", transition: "opacity .3s" });
       document.documentElement.appendChild(cap);
@@ -127,12 +127,12 @@ async function follow(cap, stopAt) {
 // ── Scene 1: Google Sheets pie chart ──────────────────────────────────────
 const sheet = ctx.pages().filter((p) => p.url().includes(SHEET)).pop();
 await cast(sheet); await wait(600);
-await say("Meet Waylo: it guides older people through any website, step by step");
+await say("Meet Waylo: step-by-step help on any website");
 await moveTo(900, 450); await wait(2400);
 await say("Grandpa wants a chart of his monthly expenses in Google Sheets");
 await moveTo(1250, 820); await openCard(); await wait(600);
 await ask("make a pie chart of my expenses");
-await say("Big app with 100+ buttons → Waylo asks Gemini in the cloud (Firebase AI Logic)");
+await say("Big app, 100+ buttons → Gemini in the cloud (Firebase AI Logic)");
 await follow((i, text) => i === 1 ? "A red dot lands on the exact menu to click" : /anything else/i.test(text) ? "Done: a pie chart, without a phone call to the grandkids 🎉" : null);
 await wait(3200);
 
@@ -153,7 +153,7 @@ await cast(scam); await wait(1500); await overlay();
 await say("A message says the electricity will be cut tonight… (a demo scam page)");
 await wait(2600);
 await openCard(); await wait(500);
-await say("“Is this page safe?” runs on Gemini Nano, ON this computer: the page never leaves it");
+await say("“Is this page safe?” runs on Gemini Nano, on this computer only");
 const t0 = now();
 await clickCard("#safe");
 for (let i = 0; i < 160; i++) { await wait(250); const c = await card().getAttribute("#safeCard", "class").catch(() => ""); if (/safe|careful|danger/.test(c || "")) break; }
