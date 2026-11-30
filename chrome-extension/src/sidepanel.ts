@@ -101,8 +101,7 @@ function applyLanguage() {
   $("slowL").textContent = t("slowL");
   $("serverTitle").textContent = t("serverL");
   $("brainL").textContent = t("brainL");
-  ($("brain") as HTMLSelectElement).options[0].text = t("brainWaylo");
-  ($("brain") as HTMLSelectElement).options[1].text = t("brainFirebase");
+  for (const o of Array.from(($("brain") as HTMLSelectElement).options)) o.text = t(o.value === "waylo" ? "brainWaylo" : "brainFirebase");
   $("saveServer").textContent = t("saveL");
   $("openPanel").textContent = t("openPanel");
   $("again").textContent = t("again");
@@ -203,7 +202,7 @@ async function toContent<T>(msg: ToContent): Promise<T | null> {
       return (await chrome.tabs.sendMessage(tabId, msg)) as T;
     } catch (e) {
       console.error("GUIDO_PAGE can't reach this page", e);
-      status.textContent = "Waylo can't reach this page — try reloading it (Cmd+R).";
+      status.textContent = "Guido can't reach this page — try reloading it (Cmd+R).";
       return null;
     }
   }
@@ -318,7 +317,24 @@ async function nextStep() {
     while (index < plan.length && !plan[index].target && plan[index].awaitURL && pageHost.endsWith(plan[index].awaitURL!.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0])) {
       done.push(plan[index].instruction); index++;
     }
-    if (plan.length && index >= plan.length && !offline) { finish(true); return; }
+    if (plan.length && index >= plan.length && !offline) {
+      if (searchFinished(scan.url, scan.title)) { finish(true); return; } // a search ends on its results page
+      // The plan ran out. A plan made before a window opened (Gmail's Compose) may have stopped
+      // early: ask once more from THIS page; an empty answer means the task really is done.
+      if (replans < MAX_REPLANS && done.length) {
+        replans++;
+        result.textContent = t("planning");
+        try {
+          const r = await brain.plan(task, scan.title, scan.url, scan.elements, lang(), { done });
+          if (r.steps.length) {
+            plan = r.steps; index = 0; learned = false; lastSource = r.source; showBadge(r.source);
+            console.info(`WAYLO_PLAN continued after the plan ran out: ${r.steps.map((x) => x.target).join(" → ")}`);
+            busy = false; await nextStep(); return;
+          }
+        } catch { /* nothing more to do */ }
+      }
+      finish(true); return;
+    }
 
     // 2) Find the step on the page locally. Look a couple of steps ahead in
     //    case the user already did one (or a page skipped it).
@@ -347,6 +363,7 @@ async function nextStep() {
       }
     } else {
       // 3) Not on this page as planned: re-plan from THIS page (grounded, with what's done)…
+      if (searchFinished(scan.url, scan.title)) { finish(true); return; }
       usedFallback = true;
       if (!offline && replans < MAX_REPLANS && done.length) {
         replans++;

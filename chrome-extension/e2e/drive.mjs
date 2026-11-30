@@ -12,7 +12,7 @@ const ctx = b.contexts()[0];
 const page = ctx.pages().filter((x) => x.url().includes(part)).pop();
 if (!page) { console.log("no tab with", part); process.exit(1); }
 await page.bringToFront();
-const logs = []; page.on("console", (m) => { if (/WAYLO|GUIDO/.test(m.text())) logs.push(m.text()); });
+const logs = []; page.on("console", (m) => { if (/WAYLO|GUIDO|rror|failed/.test(m.text())) logs.push(m.text().slice(0, 300)); });
 let sw;
 for (const w of ctx.serviceWorkers()) {
   if (!/background\.js$/.test(w.url())) continue;
