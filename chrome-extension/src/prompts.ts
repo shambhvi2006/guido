@@ -109,8 +109,9 @@ export function siteHints(url: string): string {
   let host = "", path = "";
   try { const u = new URL(url); host = u.hostname; path = u.pathname; } catch { /* */ }
   if (host === "docs.google.com" && path.startsWith("/spreadsheets")) {
-    return `This is Google Sheets. Spreadsheet cells are NOT in the list. To select cells, type the range (for example A1:B13) into the "Name box" text box, then press Enter (a "type" step, then a step with target "" and the instruction "Press Enter").
-To add a chart: click "Insert" in the menu bar, then "Chart". The Chart editor opens on the right; its "Chart type" box lets you pick a chart such as "Pie chart" or "Column chart".\n`;
+    return `This is Google Sheets. Spreadsheet cells are NOT in the list, and you must NOT plan steps to select cells: Sheets picks up the table by itself when a chart is added.
+To add a chart: click "Insert" in the menu bar (target "Insert"), then the menu item "Chart" (target "Chart"). The Chart editor opens on the right; click its "Chart type" box, then the chart they asked for (target e.g. "Pie chart" or "Column chart").
+To select cells when a task really needs it: type the range (e.g. A1:B7) into the "Name box" text box, then a step with target "" and the instruction "Press Enter".\n`;
   }
   if (host === "docs.google.com" && path.startsWith("/document")) {
     return `This is Google Docs. The page text is not in the list. Menus are in the menu bar ("Insert", "Format"…); toolbar buttons have names like "Bold", "Font size", "Insert link".\n`;
@@ -173,6 +174,12 @@ export function parsePlan(text: string): Plan | null {
       // A step with no target is allowed only when there's nothing to click ("Press Enter", "Wait…").
       .filter((x: PlanStep) => x.instruction && (x.target || /\b(press|enter|return|wait)\b|दबाएँ|दबाइए|ਦਬਾਓ/i.test(x.instruction)))
       .slice(0, 8);
+    // Small models sometimes loop ("Insert → Chart → Insert → Filter views → Filter views"):
+    // keep the plan up to the first step that repeats an earlier target.
+    for (let i = 1; i < steps.length; i++) {
+      const t = steps[i].target.toLowerCase();
+      if (t && steps.slice(0, i).some((p) => p.target.toLowerCase() === t)) { steps.length = i; break; }
+    }
     if (!steps.length && !clarify) return null;
     return { clarify: steps.length ? "" : clarify, steps };
   } catch { return null; }
@@ -480,3 +487,17 @@ export const UI: Record<Lang, Record<string, string>> = {
     "checkedOnDevice": "(ਇਸੇ ਕੰਪਿਊਟਰ ਉੱਤੇ AI ਨੇ ਜਾਂਚਿਆ; ਕੁਝ ਵੀ ਕਿਤੇ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ।)",
   },
 };
+
+/**
+ * Hybrid routing. Small pages → on-device first (fast, private, free); big app
+ * interfaces with many controls (Google Sheets, Docs, AI Studio…) → cloud first,
+ * because the small on-device model is slow and loses track on 100+ controls.
+ * Both go through the same Firebase AI Logic SDK, each falling back to the other.
+ */
+export const BIG_PAGE = 60;
+export function routeFor(url: string, elementCount: number): "device" | "cloud" {
+  let host = "";
+  try { host = new URL(url).hostname; } catch { /* */ }
+  const bigApp = /^(docs|sheets|slides|aistudio|mail)\.google\.com$/.test(host);
+  return bigApp || elementCount > BIG_PAGE ? "cloud" : "device";
+}

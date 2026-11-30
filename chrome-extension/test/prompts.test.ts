@@ -66,3 +66,17 @@ test("Firebase brain: re-plans say what's done, follow-ups name the previous tas
   assert.match(p, /They just finished this task on the same site: "open the main page"/);
   assert.match(p, /Hindi/);
 });
+
+test("hybrid routing: small pages on-device first, big app UIs cloud first", async () => {
+  const { routeFor } = await import("../src/prompts");
+  assert.equal(routeFor("https://en.wikipedia.org/wiki/Main_Page", 40), "device");
+  assert.equal(routeFor("https://docs.google.com/spreadsheets/d/x/edit", 30), "cloud");
+  assert.equal(routeFor("https://aistudio.google.com/app/apikey", 20), "cloud");
+  assert.equal(routeFor("https://example.com/", 120), "cloud");
+});
+
+test("parsePlan trims a small model's loop at the first repeated target", async () => {
+  const { parsePlan } = await import("../src/prompts");
+  const p = parsePlan(JSON.stringify({ clarify: "", steps: ["Insert", "Chart", "Chart type", "Insert", "Filter views"].map((t) => ({ instruction: `Click ${t}.`, target: t, controlKind: "button", action: "click", text: "" })) }));
+  assert.deepEqual(p?.steps.map((s) => s.target), ["Insert", "Chart", "Chart type"]);
+});

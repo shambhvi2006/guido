@@ -88,7 +88,8 @@ function render() {
     frame = document.createElement("iframe");
     frame.src = chrome.runtime.getURL("sidepanel.html?mode=widget" + (focusOnOpen ? "&focus=1" : ""));
     focusOnOpen = false;
-    frame.allow = "microphone";
+    // language-model: lets the card use Gemini Nano (Chrome's Prompt API) inside the page; embedded frames need it.
+    frame.allow = "microphone; language-model";
     frame.title = "Waylo";
     setFrameHeight(frame);
     card.append(bar, frame);

@@ -93,12 +93,18 @@ function openModal(): Element | null {
  */
 function openPopups(root: ParentNode): Element[] {
   return Array.from(root.querySelectorAll("[role=menu], [role=listbox], [role=tree], .goog-menu"))
-    .filter((m) => !m.closest("#guido-widget-host") && m.getAttribute("role") !== "menubar" && isVisible(m));
+    .filter((m) => !m.closest("#guido-widget-host") && m.getAttribute("role") !== "menubar" && isVisible(m))
+    // A closed dropdown box (Sheets' font list) is also role=listbox: only a real, open list counts.
+    .filter((m) => m.getAttribute("role") !== "listbox" || (m.getBoundingClientRect().height > 60 && m.querySelectorAll("[role=option]").length > 1));
 }
+/** Extra choices that only count inside an open popup (Sheets' chart picker is a grid of cells). */
+const POPUP_ONLY = "[role=gridcell], [role=menuitemradio], [role=menuitemcheckbox]";
 
 function scan(): PageElement[] {
   const root = openModal() ?? document;
-  const all = Array.from(root.querySelectorAll(SELECTOR)).filter(isVisible);
+  const popups = openPopups(root);
+  const all = [...Array.from(root.querySelectorAll(SELECTOR)), ...popups.flatMap((p) => Array.from(p.querySelectorAll(POPUP_ONLY)))]
+    .filter(isVisible);
   // Drop elements nested inside another candidate with the same label (e.g. <a><span role=button>).
   // Labels computed once: innerText is costly on big apps like Sheets.
   const label = new Map(all.map((el) => [el, labelOf(el)] as const));
@@ -106,7 +112,6 @@ function scan(): PageElement[] {
     for (let p = el.parentElement; p; p = p.parentElement) if (label.has(p) && label.get(p) === label.get(el)) return false;
     return true;
   });
-  const popups = openPopups(root);
   const inPopup = (el: Element) => popups.some((p) => p.contains(el));
   const ordered = popups.length ? [...kept.filter(inPopup), ...kept.filter((el) => !inPopup(el))] : kept;
   numbered = ordered.slice(0, MAX_ELEMENTS);

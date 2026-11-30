@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Waylo</title>
+  <style>
+    /* Plain, quiet, light. One accent (Waylo orange) used sparingly; the dot stays red. */
+    :root { --bg: #FFFFFF; --soft: #F6F4F1; --line: #E4DFD8; --fg: #1F2328; --muted: #6B6F76;
+            --accent: #D9731A; --dot: #E53935; --green: #1E7F4F; --amber: #8A5A00; --red: #B42318; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--fg);
+      font: 15px/1.45 -apple-system, "Segoe UI", system-ui, "Noto Sans Devanagari", "Noto Sans Gurmukhi", sans-serif; }
+    body { padding: 12px; }
+    body.widget { overflow-y: auto; }
+    [hidden] { display: none !important; }
+
+    .top { display: flex; align-items: center; gap: 8px; margin: -12px -12px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    .top .logo { width: 10px; height: 10px; border-radius: 50%; background: var(--dot); }
+    .top h1 { margin: 0; font-size: 15px; font-weight: 600; }
+    body.widget .top { display: none; }
+
+    .langs { display: flex; gap: 2px; margin-bottom: 10px; font-size: 13px; }
+    .langs button { background: none; border: 0; padding: 4px 8px; border-radius: 6px; color: var(--muted); cursor: pointer; font: inherit; }
+    .langs button.on { background: var(--soft); color: var(--fg); font-weight: 600; }
+
+    .hello { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+    .ask { display: flex; gap: 6px; }
+    textarea { flex: 1; resize: none; font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+      min-height: 38px; max-height: 96px; color: var(--fg); background: var(--bg); }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    button { font: inherit; cursor: pointer; }
+    .go { padding: 0 14px; border: 0; border-radius: 8px; background: var(--fg); color: #fff; font-weight: 600; min-height: 38px; }
+    .go:disabled { background: var(--line); color: var(--muted); cursor: default; }
+    .icon { width: 38px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--muted); }
+    .icon.listening { border-color: var(--dot); color: var(--dot); }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    .recent { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+    .recent button { background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; margin-right: 10px; font-size: 13px; }
+
+    .tools { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; }
+    .tool { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 2px; color: var(--fg); font-size: 14px; border-radius: 6px; }
+    .tool:hover { background: var(--soft); }
+
+    /* Guiding: one compact block */
+    .stepHead { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+    .stepNo { font-weight: 600; color: var(--dot); }
+    .taskName { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .instruction { font-size: 17px; font-weight: 600; line-height: 1.35; min-height: 22px; }
+    .typeChip { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 6px; background: var(--soft); border: 1px solid var(--line);
+      font: 600 14px/1.5 ui-monospace, Menlo, monospace; }
+    .thinking { color: var(--muted); font-weight: 400; font-size: 15px; }
+    .row3 { display: flex; gap: 6px; margin-top: 10px; }
+    .did { flex: 1; min-height: 34px; border: 0; border-radius: 8px; background: var(--fg); color: #fff; font-weight: 600; }
+    .sec { min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+
+    #badge { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    .card { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 14px; background: var(--soft); white-space: pre-line; border-left: 3px solid var(--line); }
+    .card.safe { border-left-color: var(--green); }
+    .card.careful { border-left-color: #E0A100; }
+    .card.danger { border-left-color: var(--red); background: #FDF1F0; }
+    .card .t { display: block; font-weight: 600; margin-bottom: 2px; }
+    .card.safe .t { color: var(--green); } .card.careful .t { color: var(--amber); } .card.danger .t { color: var(--red); }
+    .sub { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+    ol { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }
+    ol li { padding: 4px 2px; cursor: pointer; border-radius: 6px; }
+    ol li:hover { background: var(--soft); }
+
+    details { margin-top: 10px; font-size: 13px; }
+    summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
+    .set { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
+    .famRow { display: flex; gap: 6px; }
+    input#code { flex: 1; min-width: 0; font: inherit; font-size: 15px; letter-spacing: 2px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+    .small { padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-size: 13px; }
+    #status { margin-top: 6px; color: var(--muted); font-size: 12px; }
+    #status:empty { display: none; }
+  </style>
+</head>
+<body>
+  <header class="top"><span class="logo"></span><h1>Waylo</h1></header>
+
+  <section id="home">
+    <div class="langs" id="langs" role="group" aria-label="Language">
+      <button data-lang="en-IN">English</button><button data-lang="hi-IN">हिंदी</button><button data-lang="pa-IN">ਪੰਜਾਬੀ</button>
+    </div>
+    <p class="hello" id="hello">What do you want to do on this page?</p>
+    <div class="ask">
+      <textarea id="task" rows="1" placeholder="e.g. find the contact page"></textarea>
+      <button id="mic" class="icon" title="Speak" aria-label="Speak"><svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="1" width="6" height="9" rx="3"/><path d="M1.5 7.5a5.5 5.5 0 0 0 11 0M7 13v2"/></svg></button>
+      <button id="go" class="go">Go</button>
+    </div>
+    <div class="recent" id="chips"></div>
+    <div class="tools">
+      <button id="safe" class="tool"><span id="safeL">Is this page safe?</span></button>
+      <button id="form" class="tool"><span id="formL">Explain this form</span></button>
+      <button id="explain" class="tool"><span id="explainL">Explain this page</span></button>
+    </div>
+  </section>
+
+  <section id="guide" hidden>
+    <div class="stepHead"><span class="stepNo"><span id="stepWord">Step</span> <span id="stepChip">1</span></span><span class="taskName" id="taskName"></span><span id="badge" hidden></span></div>
+    <div id="result" class="instruction" aria-live="polite"></div>
+    <span id="typeChip" class="typeChip" hidden></span>
+    <div class="row3">
+      <button id="did" class="did">I did it</button>
+      <button id="again" class="sec">Repeat</button>
+      <button id="stop" class="sec">Stop</button>
+    </div>
+  </section>
+
+  <div id="safeCard" class="card" hidden></div>
+  <div id="formTitle" class="sub" hidden></div>
+  <ol id="formList"></ol>
+
+  <details id="settings">
+    <summary id="settingsL">Settings</summary>
+    <div class="set"><span>Language</span>
+      <select id="lang"><option value="en-IN">English</option><option value="hi-IN">हिंदी</option><option value="pa-IN">ਪੰਜਾਬੀ</option></select></div>
+    <label class="set"><span id="soundL">Sound</span><input type="checkbox" id="sound" checked /></label>
+    <label class="set"><span id="slowL">Speak slowly</span><input type="checkbox" id="slow" /></label>
+    <div class="set"><span id="brainL">AI</span>
+      <select id="brain"><option value="firebase">Gemini (on-device + cloud)</option><option value="waylo">Waylo server</option></select></div>
+    <div id="serverRow">
+      <p class="sub" id="serverTitle">Waylo server</p>
+      <div class="famRow">
+        <input id="server" spellcheck="false" placeholder="http://13.234.152.35:3000" aria-label="Waylo server address" />
+        <button id="saveServer" class="small">Save</button>
+      </div>
+    </div>
+    <p class="sub" id="serverStatus"></p>
+    <p><button id="openPanel" class="small">Open as side panel</button></p>
+  </details>
+  <div id="status"></div>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
