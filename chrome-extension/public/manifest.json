@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Guido",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Guido points at the next thing to click on any website and says it out loud — in English, Hindi or Punjabi. Checks pages for scams and explains forms.",
   "minimum_chrome_version": "116",
   "permissions": [
