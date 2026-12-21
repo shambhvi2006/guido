@@ -2,7 +2,7 @@
 
 Guido helps elderly people and first-time smartphone users in India use their phone and the web on their own. It puts a dot on the next thing to tap and says the step out loud in **English, Hindi or Punjabi**. It also reads letters and bills aloud, warns about scams, and steps back as the user learns.
 
-**Guido is a rebuild of an earlier prototype called Waylo**, by Shambhvi Sharma and Yash. The Android app started from Waylo's Android code. The Chrome extension borrows ideas and logic from Waylo's macOS app, ported to TypeScript: plan once, local element matching, clarifying questions, follow-ups and learned plans. For #BuildHybridAI we moved everything to **Firebase AI Logic** (hybrid on-device + cloud inference) with **App Check**, and built the features listed in `docs/DEVPOST_DRAFT.md`. The earlier Waylo backend (its own server) is not used here. The folder is still called `waylo-hybrid` and the Kotlin package is still `com.waylo`; the app's applicationId is `com.guido.app`.
+Guido is built by **Shambhvi Sharma** and **Yash Aggarwal**. It has two parts that share one brain: an Android app and a Chrome extension. Every AI call goes through **Firebase AI Logic** (hybrid on-device + cloud inference) and is protected by **App Check**. There is no server of our own. The app's applicationId is `com.guido.app`.
 
 Guido is free to use. License: Apache-2.0 (see `LICENSE`).
 
@@ -36,17 +36,17 @@ Every answer shows where it ran: 🔒 On your phone, ☁️ Cloud help, or ⚡ R
 ## Build and run
 
 ```bash
-cd ~/waylo-hybrid && . ./env.sh
+cd guido && . ./env.sh
 cd android && ./gradlew assembleDebug testDebugUnitTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 ```bash
-cd ~/waylo-hybrid/chrome-extension && npm install && npm run build && npm test
+cd guido/chrome-extension && npm install && npm run build && npm test
 ```
 
 ```bash
-cd ~/waylo-hybrid/dashboard && npm install && npm run build && npm test
+cd guido/dashboard && npm install && npm run build && npm test
 ```
 
 ## Firebase setup
@@ -63,7 +63,7 @@ Firestore is not enabled yet, so the caregiver feed does nothing until these are
 2. Firebase console → **Build → Authentication → Get started → Sign-in method → Anonymous → Enable**.
 3. Deploy the rules from this repo (Firebase CLI, logged in as you):
    ```bash
-   cd ~/waylo-hybrid && npx firebase-tools@14 deploy --only firestore:rules --project guido-40bad
+   cd guido && npx firebase-tools@14 deploy --only firestore:rules --project guido-40bad
    ```
    Or paste `firestore.rules` into Firestore → Rules → Publish.
 4. Firestore will ask for a single-field index only if you change the query; `orderBy("at")` on one collection needs none.

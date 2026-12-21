@@ -1,7 +1,7 @@
-# Waylo for Chrome (Guido)
+# Guido for Chrome
 
 A Chrome extension that guides people who find the web confusing, such as older adults and first-time users. Type
-or say what you want to do. Waylo puts a red dot on the **exact** thing to click or type into, says the step out
+or say what you want to do. Guido puts a red dot on the **exact** thing to click or type into, says the step out
 loud in English, Hindi or Punjabi, and moves on when you do it. It also warns you about scam pages.
 
 **AI: Firebase AI Logic hybrid inference.** Gemini Nano runs on-device in Chrome when available, and Gemini runs in
@@ -23,7 +23,7 @@ The routing rule is `routeFor()` in [`src/prompts.ts`](src/prompts.ts). The card
 ran: **On your computer** (Nano), **Gemini cloud**, or **Remembered** (no AI call at all).
 
 **Plan once, match locally.** One AI call plans the whole task. Each step is then found on the live page by a local
-matcher ([`src/matcher.ts`](src/matcher.ts), a port of Waylo's ElementFinder). The AI is asked again only if a step
+matcher ([`src/matcher.ts`](src/matcher.ts)). The AI is asked again only if a step
 can't be found. A task that worked is remembered per site, so the next run makes **zero** AI calls.
 
 ## Verified live (real Gemini via Firebase AI Logic, real sites)
@@ -49,7 +49,6 @@ can't be found. A task that worked is remembered per site, so the next run makes
 - **Offline guide** (`src/localguide.ts`): if no AI is reachable, simple tasks such as searches and obvious links still
   work, in EN/HI/PA.
 - Voice input, Alt+G, a floating card or the side panel, Esc to stop, and an English / हिंदी / ਪੰਜਾਬੀ UI.
-- Optional second planner: Settings → AI → **Waylo server**, the Waylo backend. It isn't used unless chosen.
 
 ## What leaves your computer
 
@@ -66,7 +65,7 @@ cp src/firebase-config.example.ts src/firebase-config.ts   # fill in your Fireba
 npm run build        # → dist/   (warns loudly if the Firebase config is missing)
 ```
 
-1. Load it: `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → pick `dist/`. Pin Waylo, open any
+1. Load it: `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → pick `dist/`. Pin Guido, open any
    website, and press **Alt+G**.
 2. **App Check:** set `appCheckDebugToken` in `firebase-config.ts` to a token you registered in the Firebase console
    (App Check → Apps → your web app → Manage debug tokens). Or leave it `true`, and the SDK prints a fresh one in the
@@ -94,7 +93,7 @@ The e2e scripts load the extension through Chrome's DevTools protocol (`Extensio
 | File | Job |
 |---|---|
 | `src/firebase-brain.ts` | **Firebase AI Logic**: App Check, `PREFER_ON_DEVICE` / `PREFER_IN_CLOUD` / `ONLY_ON_DEVICE` models, Nano warm-up |
-| `src/brain.ts` | One interface over the brains (Gemini via Firebase by default, Waylo server optional) |
+| `src/brain.ts` | One interface over the brains (Gemini via Firebase AI Logic) |
 | `src/sidepanel.ts` | Card logic: task → plan → match → point → advance; safety, form and page tools; settings |
 | `src/prompts.ts` | Prompts, plan parsing (loop trimming, "Press Enter" steps), site hints, `routeFor()`, UI strings |
 | `src/matcher.ts` | Finds a planned target among the page's controls |
